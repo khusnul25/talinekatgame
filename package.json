@@ -1,8 +1,8 @@
 {
   "name": "tali-nekat-100-stage",
   "version": "1.0.0",
-  "description": "Game Co-op 2 Pemain Terikat Tali dengan Vercel KV",
+  "description": "Tali Nekat: 100 Stage Co-op Troll Platformer dengan MongoDB Vercel",
   "dependencies": {
-    "@vercel/kv": "^3.0.0"
+    "mongodb": "^6.12.0"
   }
 }
