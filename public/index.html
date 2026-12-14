@@ -3,131 +3,1882 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Tali Nekat: 100 Stage Co-op</title>
-  <link rel="stylesheet" href="/style.css" />
+  <title>Tali Nekat: 100 Stage Co-op Troll Platformer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+    body {
+      font-family: 'Fredoka', sans-serif;
+      margin: 0;
+      padding: 0;
+      background: #0f172a;
+      color: #f8fafc;
+      overflow: hidden;
+    }
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .btn-game {
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+      box-shadow: 0 5px 0 rgba(0, 0, 0, 0.35);
+    }
+    .btn-game:hover:not(:disabled) {
+      filter: brightness(1.08);
+      transform: translateY(-2px);
+      box-shadow: 0 7px 0 rgba(0, 0, 0, 0.35);
+    }
+    .btn-game:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+    }
+    .btn-game:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(-1deg); }
+      50% { transform: translateY(-8px) rotate(1deg); }
+    }
+    .animate-float {
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.6);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #475569;
+      border-radius: 999px;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
 </head>
-<body>
-  <div id="screen-home" class="screen active">
-    <div class="card">
-      <div class="badge">2-PLAYER CO-OP • 100 TROLL STAGES</div>
-      <h1>TALI NEKAT</h1>
-      <p class="subtitle">Terikat tali 6cm yang tak bisa putus. Kompak atau jatuh bersama!</p>
-      <div class="player-tag">Pemain: <strong id="display-player-name">Memuat...</strong></div>
-      <div class="menu-buttons">
-        <button class="btn primary" onclick="openModeSelect()">START</button>
-        <button class="btn secondary" onclick="openScreen('screen-settings')">PENGATURAN</button>
-        <button class="btn secondary" onclick="openScreen('screen-credit')">CREDIT</button>
+<body class="h-screen w-screen overflow-hidden flex flex-col bg-slate-950">
+
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none w-11/12 max-w-md"></div>
+
+  <div id="screen-menu" class="relative flex-1 flex flex-col items-center justify-center p-4 bg-gradient-to-b from-indigo-950 via-slate-900 to-slate-950 overflow-y-auto">
+    <div class="absolute inset-0 overflow-hidden pointer-events-none opacity-25">
+      <div class="absolute top-10 left-10 w-36 h-36 rounded-full bg-amber-500 blur-3xl"></div>
+      <div class="absolute bottom-16 right-10 w-48 h-48 rounded-full bg-rose-600 blur-3xl"></div>
+      <div class="absolute top-1/2 left-1/3 w-40 h-40 rounded-full bg-emerald-500 blur-3xl"></div>
+    </div>
+
+    <div class="absolute top-4 right-4 z-10 flex items-center gap-2 bg-slate-800/90 border border-slate-700 px-3.5 py-2 rounded-2xl shadow-lg">
+      <span id="db-status-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" title="MongoDB Connected"></span>
+      <span class="text-xs text-slate-400">Pemain:</span>
+      <span id="badge-player-name" class="text-sm font-bold text-amber-300">Memuat...</span>
+    </div>
+
+    <div class="relative z-10 text-center max-w-xl mx-auto mb-8 animate-float">
+      <div class="inline-flex items-center gap-2 bg-rose-500/20 border border-rose-400/40 text-rose-300 text-xs font-bold px-3 py-1 rounded-full mb-3 tracking-wider uppercase">
+        <span>🪢</span> 2-Player Co-op Troll Platformer
+      </div>
+      <h1 class="text-4xl sm:text-6xl font-extrabold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-orange-400 to-rose-500 drop-shadow-sm">
+        TALI NEKAT
+      </h1>
+      <p class="text-lg sm:text-2xl font-bold text-sky-300 mt-1">100 STAGE PENUH JEBAKAN</p>
+      <p class="text-xs sm:text-sm text-slate-400 mt-2 max-w-md mx-auto">
+        Terikat tali 6cm yang tak bisa putus. Satu jatuh, semua ikut melayang!
+      </p>
+    </div>
+
+    <div class="relative z-10 w-full max-w-xs flex flex-col gap-3.5">
+      <button onclick="openModeSelect()" class="btn-game w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-extrabold text-xl tracking-wide flex items-center justify-center gap-3">
+        <span>▶</span> START GAME
+      </button>
+
+      <button onclick="openSettings()" class="btn-game w-full py-3.5 px-6 rounded-2xl bg-slate-800 hover:bg-slate-750 border border-slate-600 text-white font-bold text-lg flex items-center justify-center gap-3">
+        <span>⚙️</span> PENGATURAN
+      </button>
+
+      <button onclick="openCredit()" class="btn-game w-full py-3 px-6 rounded-2xl bg-slate-800/70 border border-slate-700 text-slate-300 font-bold text-base flex items-center justify-center gap-2.5">
+        <span>🏆</span> CREDIT
+      </button>
+    </div>
+
+    <div class="relative z-10 mt-8 text-[11px] text-slate-500 text-center">
+      Connected to Vercel + MongoDB Atlas • Support PC & Android Gesture
+    </div>
+  </div>
+
+  <div id="screen-mode" class="hidden flex-1 flex flex-col items-center justify-center p-4 bg-gradient-to-b from-slate-900 to-slate-950 overflow-y-auto">
+    <div class="w-full max-w-lg bg-slate-900/95 border border-slate-700/80 rounded-3xl p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-6">
+        <button onclick="showScreen('screen-menu')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-bold text-slate-300">
+          ← Kembali
+        </button>
+        <h2 class="text-xl font-extrabold text-amber-300">PILIH MODE BERMAIN</h2>
+        <div class="w-16"></div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <button onclick="startSoloSetup()" class="btn-game text-left p-5 rounded-2xl bg-gradient-to-br from-sky-900/70 to-indigo-950 border-2 border-sky-500/50 flex flex-col justify-between gap-3">
+          <div class="w-12 h-12 rounded-2xl bg-sky-500/20 flex items-center justify-center text-2xl">
+            🎮
+          </div>
+          <div>
+            <h3 class="text-lg font-extrabold text-sky-300">Main Sendiri</h3>
+            <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+              Kontrol 2 hewan sekaligus (Dual Kontrol atau tombol ganti karakter) untuk menaklukkan 100 stage!
+            </p>
+          </div>
+          <span class="inline-block text-xs font-bold text-sky-400">Main Langsung →</span>
+        </button>
+
+        <button onclick="openRoomChoice()" class="btn-game text-left p-5 rounded-2xl bg-gradient-to-br from-amber-900/60 to-rose-950 border-2 border-amber-500/50 flex flex-col justify-between gap-3">
+          <div class="w-12 h-12 rounded-2xl bg-amber-500/20 flex items-center justify-center text-2xl">
+            🌐
+          </div>
+          <div>
+            <h3 class="text-lg font-extrabold text-amber-300">Buat Room (2P)</h3>
+            <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+              Buat room dengan kode unik atau gabung room teman via MongoDB Atlas di Vercel!
+            </p>
+          </div>
+          <span class="inline-block text-xs font-bold text-amber-400">Create / Join Room →</span>
+        </button>
       </div>
     </div>
   </div>
 
-  <div id="screen-mode" class="screen">
-    <div class="card">
-      <h2>PILIH MODE</h2>
-      <div class="menu-buttons">
-        <button class="btn primary" onclick="startSoloMode()">MAIN SENDIRI (DUAL KONTROL)</button>
-        <button class="btn accent" onclick="openScreen('screen-room-choice')">BUAT ROOM (ONLINE)</button>
-        <button class="btn ghost" onclick="openScreen('screen-home')">KEMBALI</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="screen-room-choice" class="screen">
-    <div class="card">
-      <h2>MULTIPLAYER ROOM</h2>
-      <div class="menu-buttons">
-        <button class="btn primary" onclick="createRoom()">CREATE ROOM</button>
-        <div class="divider">ATAU</div>
-        <input type="text" id="input-room-code" maxlength="6" placeholder="Masukkan Kode Room (6 Huruf)" />
-        <button class="btn accent" onclick="joinRoom()">JOIN ROOM</button>
-        <button class="btn ghost" onclick="openScreen('screen-mode')">KEMBALI</button>
-      </div>
-      <p id="room-error" class="error-text"></p>
-    </div>
-  </div>
-
-  <div id="screen-lobby" class="screen">
-    <div class="card wide">
-      <h2>LOBBY TIM</h2>
-      <div class="room-code-box">
-        <span>Kode Room: <strong id="lobby-code">------</strong></span>
-        <button class="btn small" onclick="copyRoomCode()">SALIN KODE</button>
+  <div id="screen-room-choice" class="hidden flex-1 flex flex-col items-center justify-center p-4 bg-gradient-to-b from-slate-900 to-slate-950 overflow-y-auto">
+    <div class="w-full max-w-md bg-slate-900 border border-slate-700 rounded-3xl p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-6">
+        <button onclick="showScreen('screen-mode')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-bold text-slate-300">
+          ← Kembali
+        </button>
+        <h2 class="text-xl font-extrabold text-amber-300">MULTIPLAYER ROOM</h2>
+        <div class="w-16"></div>
       </div>
 
-      <p class="hint">Pilih karakter hewan (1 tim tidak boleh memilih hewan yang sama):</p>
-      <div id="character-grid" class="char-grid"></div>
-
-      <div class="player-list-box">
-        <h3>Pemain di Dalam Room:</h3>
-        <ul id="lobby-players"></ul>
+      <div class="p-4 rounded-2xl bg-slate-800/70 border border-slate-700 mb-4">
+        <h3 class="font-bold text-emerald-400 text-base mb-1">Buat Room Baru (Host)</h3>
+        <p class="text-xs text-slate-400 mb-3">Dapatkan kode 6 digit untuk dibagikan ke temanmu.</p>
+        <button onclick="createMultiplayerRoom()" class="btn-game w-full py-3 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-base">
+          + CREATE ROOM
+        </button>
       </div>
 
-      <div class="menu-buttons">
-        <button id="btn-host-start" class="btn primary" onclick="hostStartGame()">START GAME</button>
-        <button class="btn ghost" onclick="leaveRoom()">KELUAR ROOM</button>
+      <div class="flex items-center gap-3 my-4">
+        <div class="flex-1 h-px bg-slate-700"></div>
+        <span class="text-xs font-bold text-slate-500">ATAU</span>
+        <div class="flex-1 h-px bg-slate-700"></div>
       </div>
-      <p id="lobby-status" class="hint"></p>
-    </div>
-  </div>
 
-  <div id="screen-settings" class="screen">
-    <div class="card">
-      <h2>PENGATURAN</h2>
-      <div class="form-group">
-        <label for="input-player-name">Nama Pemain (Unik di Server):</label>
-        <div class="row">
-          <input type="text" id="input-player-name" maxlength="16" />
-          <button class="btn small" onclick="savePlayerName()">SIMPAN</button>
+      <div class="p-4 rounded-2xl bg-slate-800/70 border border-slate-700">
+        <h3 class="font-bold text-sky-400 text-base mb-1">Gabung Room Teman</h3>
+        <p class="text-xs text-slate-400 mb-3">Masukkan kode room 6 karakter dari Host.</p>
+        <div class="flex gap-2">
+          <input id="input-join-code" type="text" maxlength="6" placeholder="CONTOH: KUCING"
+            class="flex-1 uppercase font-mono-code text-center tracking-widest text-lg font-bold bg-slate-950 border border-slate-600 rounded-xl px-3 py-2.5 text-white focus:outline-none focus:border-sky-400" />
+          <button onclick="joinMultiplayerRoom()" class="btn-game px-5 py-2.5 rounded-xl bg-sky-500 text-slate-950 font-extrabold text-base">
+            JOIN
+          </button>
         </div>
-        <small id="name-feedback" class="feedback"></small>
-      </div>
-
-      <div class="form-group">
-        <label for="input-volume">Volume Suara: <span id="volume-val">70%</span></label>
-        <input type="range" id="input-volume" min="0" max="100" value="70" oninput="updateVolume(this.value)" />
-      </div>
-
-      <button class="btn primary" onclick="openScreen('screen-home')">SELESAI</button>
-    </div>
-  </div>
-
-  <div id="screen-credit" class="screen">
-    <div class="card">
-      <h2>CREDIT</h2>
-      <p><strong>Tali Nekat: 100 Stage</strong></p>
-      <p>Konsep & Desain Game: Co-op Troll Physics Engine</p>
-      <p>Aset Karakter: Koleksi Vektor Hewan Open-Source (SVG)</p>
-      <p>Infrastruktur Database: Vercel Serverless & Vercel KV</p>
-      <button class="btn primary" onclick="openScreen('screen-home')">KEMBALI</button>
-    </div>
-  </div>
-
-  <div id="screen-game" class="screen">
-    <div class="hud">
-      <div>STAGE: <strong id="hud-stage">1</strong> / 100</div>
-      <div>SETPOINT: <strong id="hud-setpoint">1</strong></div>
-      <div id="hud-troll-alert" class="troll-badge">AWAS JEBAKAN!</div>
-      <button class="btn small danger" onclick="exitGame()">KELUAR</button>
-    </div>
-
-    <canvas id="gameCanvas"></canvas>
-
-    <div id="mobile-controls" class="mobile-controls">
-      <div class="control-cluster">
-        <span class="cluster-label" id="label-p1">P1</span>
-        <button class="touch-btn" data-key="p1_left">◀</button>
-        <button class="touch-btn" data-key="p1_right">▶</button>
-        <button class="touch-btn jump" data-key="p1_jump">▲</button>
-      </div>
-      <div class="control-cluster" id="cluster-p2">
-        <span class="cluster-label" id="label-p2">P2</span>
-        <button class="touch-btn" data-key="p2_left">◀</button>
-        <button class="touch-btn" data-key="p2_right">▶</button>
-        <button class="touch-btn jump" data-key="p2_jump">▲</button>
       </div>
     </div>
   </div>
 
-  <script src="/game.js"></script>
+  <div id="screen-lobby" class="hidden flex-1 flex flex-col items-center justify-center p-3 sm:p-5 bg-gradient-to-b from-slate-900 to-slate-950 overflow-y-auto">
+    <div class="w-full max-w-2xl bg-slate-900 border border-slate-700 rounded-3xl p-4 sm:p-6 shadow-2xl my-auto">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-800">
+        <button onclick="leaveLobby()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm font-bold text-slate-300">
+          ← Keluar Lobby
+        </button>
+
+        <div id="lobby-room-code-box" class="flex items-center gap-2 bg-slate-950 border border-amber-500/40 px-3.5 py-1.5 rounded-2xl">
+          <span class="text-xs text-slate-400">Kode Room:</span>
+          <span id="display-room-code" class="font-mono-code font-extrabold text-base sm:text-lg text-amber-300 tracking-widest">ABC123</span>
+          <button onclick="copyRoomCode()" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs">
+            Salin
+          </button>
+        </div>
+
+        <div id="lobby-solo-badge" class="hidden px-3 py-1.5 rounded-xl bg-sky-500/20 border border-sky-400/40 text-sky-300 text-xs font-bold">
+          MODE MAIN SENDIRI (2 KARAKTER)
+        </div>
+      </div>
+
+      <div class="mt-4">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-sm sm:text-base font-extrabold text-white">
+            Pilih Karakter Hewan <span class="text-xs font-normal text-slate-400">(1 tim tidak boleh sama!)</span>
+          </h3>
+          <span id="char-select-turn-hint" class="text-xs font-bold text-amber-300">Pilih karaktermu</span>
+        </div>
+
+        <div id="character-grid" class="grid grid-cols-3 sm:grid-cols-6 gap-2.5"></div>
+      </div>
+
+      <div class="mt-5">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-sm font-extrabold text-slate-300">Daftar Pemain di Tim (Maks 2 Pemain):</h3>
+        </div>
+
+        <div id="lobby-players-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+      </div>
+
+      <div class="mt-4 p-3 rounded-2xl bg-slate-800/60 border border-slate-700/80 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <span class="text-xs text-slate-400 block">Setpoint Stage Terakhir:</span>
+          <span class="text-sm font-extrabold text-emerald-400">Stage <span id="lobby-setpoint-num">1</span> / 100</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <label for="select-stage-start" class="text-xs text-slate-400">Mulai dari:</label>
+          <select id="select-stage-start" class="bg-slate-950 border border-slate-600 rounded-xl px-2.5 py-1.5 text-xs font-bold text-white"></select>
+        </div>
+      </div>
+
+      <div class="mt-5">
+        <button id="btn-host-start" onclick="launchGameFromLobby()" class="btn-game w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-lime-500 text-slate-950 font-extrabold text-lg tracking-wide">
+          🚀 START GAME SEKARANG
+        </button>
+        <p id="lobby-wait-msg" class="hidden text-center text-xs text-amber-300 mt-2">
+          Menunggu Host menekan tombol Start Game...
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div id="screen-settings" class="hidden fixed inset-0 z-40 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-slate-900 border border-slate-700 rounded-3xl p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-5">
+        <h2 class="text-xl font-extrabold text-amber-300 flex items-center gap-2">
+          <span>⚙️</span> PENGATURAN
+        </h2>
+        <button onclick="closeSettings()" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold text-slate-300">✕</button>
+      </div>
+
+      <div class="mb-5">
+        <label class="block text-sm font-bold text-slate-200 mb-1.5">Nama Pemain (Unik di MongoDB):</label>
+        <div class="flex gap-2">
+          <input id="input-player-name" type="text" maxlength="16" placeholder="Masukkan nama unik..."
+            class="flex-1 bg-slate-950 border border-slate-600 rounded-xl px-3.5 py-2.5 text-white font-bold text-sm focus:outline-none focus:border-amber-400" />
+          <button onclick="generateRandomPlayerName()" title="Acak Nama" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sm">
+            🎲
+          </button>
+        </div>
+        <p id="name-validation-msg" class="text-xs mt-1.5 text-slate-400">
+          Nama otomatis dibuat oleh sistem. Tidak boleh sama dengan pemain lain yang aktif.
+        </p>
+        <button onclick="savePlayerName()" class="btn-game mt-2.5 w-full py-2.5 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-sm">
+          Simpan Nama Pemain
+        </button>
+      </div>
+
+      <div class="p-4 rounded-2xl bg-slate-800/70 border border-slate-700 mb-5">
+        <div class="flex items-center justify-between mb-2">
+          <label for="slider-volume" class="text-sm font-bold text-slate-200 flex items-center gap-2">
+            <span id="volume-icon">🔊</span> Volume Efek Suara
+          </label>
+          <span id="volume-percent" class="text-sm font-extrabold text-emerald-400">70%</span>
+        </div>
+        <input id="slider-volume" type="range" min="0" max="100" value="70"
+          oninput="updateVolume(this.value)"
+          class="w-full accent-emerald-400 cursor-pointer h-2 bg-slate-950 rounded-lg" />
+        <button onclick="playTestSound()" class="mt-3 text-xs font-bold text-sky-400 hover:text-sky-300">
+          ▶ Tes Suara Lompat & Jebakan
+        </button>
+      </div>
+
+      <button onclick="closeSettings()" class="w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold text-sm text-white">
+        Selesai
+      </button>
+    </div>
+  </div>
+
+  <div id="screen-credit" class="hidden fixed inset-0 z-40 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-slate-900 border border-slate-700 rounded-3xl p-6 shadow-2xl text-center">
+      <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-amber-400 to-rose-500 flex items-center justify-center text-3xl mb-3 shadow-lg">
+        🪢
+      </div>
+      <h2 class="text-2xl font-extrabold text-white">TALI NEKAT: 100 STAGE</h2>
+      <p class="text-xs text-amber-300 font-bold uppercase tracking-widest mt-1">Co-op Troll Platformer Edition</p>
+
+      <div class="mt-4 p-4 rounded-2xl bg-slate-800/70 border border-slate-700 text-left text-xs text-slate-300 space-y-2">
+        <p><strong class="text-white">Konsep & Desain Game:</strong> Tim Kreator Game Co-op Indonesia</p>
+        <p><strong class="text-white">Karakter Hewan Vektor:</strong> Custom Procedural SVG/Canvas Animal Pack (Kucing Oren, Shiba Inu, Katak, Panda, Rubah, Penguin)</p>
+        <p><strong class="text-white">Database & Backend:</strong> Vercel Serverless Functions + MongoDB Atlas Connection Pooling</p>
+        <p><strong class="text-white">Audio Engine:</strong> Real-time Web Audio API Synthesizer (Tanpa file eksternal)</p>
+      </div>
+
+      <button onclick="closeCredit()" class="btn-game mt-5 w-full py-3 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-sm">
+        Mantap, Kembali!
+      </button>
+    </div>
+  </div>
+
+  <div id="screen-game" class="hidden fixed inset-0 z-30 flex flex-col bg-slate-950">
+    <div class="flex items-center justify-between px-3 py-2 bg-slate-900/95 border-b border-slate-800 z-20">
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button onclick="exitToMenuFromGame()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300">
+          ☰ Menu
+        </button>
+        <div class="bg-slate-950 border border-amber-500/40 px-3 py-1 rounded-xl flex items-center gap-2">
+          <span class="text-xs text-slate-400">STAGE</span>
+          <span id="hud-stage" class="text-base sm:text-lg font-extrabold text-amber-300">1</span>
+          <span class="text-xs text-slate-500">/ 100</span>
+        </div>
+        <div class="hidden sm:flex items-center gap-1.5 bg-emerald-950/60 border border-emerald-500/30 px-2.5 py-1 rounded-xl text-xs text-emerald-300 font-bold">
+          <span>🚩 Setpoint:</span>
+          <span id="hud-setpoint">Stage 1</span>
+        </div>
+      </div>
+
+      <div id="hud-stage-title" class="hidden md:block text-xs font-bold text-rose-300 bg-rose-950/50 border border-rose-500/30 px-3 py-1 rounded-full">
+        "Langkah Pertama yang Menipu"
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button onclick="restartCurrentStage()" title="Ulang Stage Ini" class="px-2.5 py-1.5 rounded-xl bg-rose-600/30 border border-rose-500/50 hover:bg-rose-600/50 text-xs font-bold text-rose-200">
+          ↻ Ulang
+        </button>
+        <button onclick="toggleMuteQuick()" id="btn-hud-mute" class="px-2.5 py-1.5 rounded-xl bg-slate-800 text-xs font-bold text-slate-200">
+          🔊
+        </button>
+      </div>
+    </div>
+
+    <div id="canvas-wrapper" class="relative flex-1 w-full overflow-hidden bg-slate-900">
+      <canvas id="gameCanvas"></canvas>
+
+      <div id="troll-banner" class="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 bg-slate-950/80 border border-slate-700 px-3.5 py-1 rounded-full text-xs font-bold text-amber-200 shadow-lg transition-opacity duration-300">
+        Hati-hati lantai rapuh & langit runtuh!
+      </div>
+
+      <div id="game-overlay" class="hidden absolute inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-30">
+        <div class="w-full max-w-sm bg-slate-900 border-2 border-slate-700 rounded-3xl p-6 text-center shadow-2xl">
+          <div id="overlay-emoji" class="text-5xl mb-2">💀</div>
+          <h2 id="overlay-title" class="text-2xl font-extrabold text-rose-400">TALI PUTUS NASIB!</h2>
+          <p id="overlay-desc" class="text-xs sm:text-sm text-slate-300 mt-2">
+            Kalian jatuh ke jurang! Mengulang dari Setpoint Stage 1.
+          </p>
+          <div class="mt-5 flex flex-col gap-2.5">
+            <button id="overlay-btn-primary" onclick="handleOverlayPrimaryAction()" class="btn-game w-full py-3.5 rounded-2xl bg-emerald-500 text-slate-950 font-extrabold text-base">
+              Coba Lagi (Setpoint)
+            </button>
+            <button onclick="exitToMenuFromGame()" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300">
+              Kembali ke Menu Utama
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="mobile-controls" class="bg-slate-900/95 border-t border-slate-800 px-3 py-2.5 flex items-center justify-between gap-2 z-20">
+      <div class="flex items-center gap-2">
+        <button id="touch-left" class="w-14 h-12 sm:w-16 sm:h-12 rounded-2xl bg-slate-800 active:bg-amber-500 active:text-slate-950 border border-slate-600 flex items-center justify-center text-xl font-extrabold shadow">
+          ◀
+        </button>
+        <button id="touch-right" class="w-14 h-12 sm:w-16 sm:h-12 rounded-2xl bg-slate-800 active:bg-amber-500 active:text-slate-950 border border-slate-600 flex items-center justify-center text-xl font-extrabold shadow">
+          ▶
+        </button>
+      </div>
+
+      <div class="flex flex-col items-center">
+        <button id="btn-switch-char" onclick="switchActiveSoloChar()" class="px-3 py-2 rounded-xl bg-indigo-600 active:bg-indigo-500 text-white font-extrabold text-xs sm:text-sm shadow border border-indigo-400/50">
+          🔄 Ganti Hewan (<span id="active-char-label">P1</span>)
+        </button>
+        <span class="text-[10px] text-slate-400 mt-0.5 hidden sm:block">
+          PC: A/D + W (P1) & ◀/▶ + ▲ (P2) | Tab: Ganti
+        </span>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="touch-pull" class="w-12 h-12 rounded-2xl bg-sky-900/80 active:bg-sky-400 active:text-slate-950 border border-sky-500/50 flex flex-col items-center justify-center text-[10px] font-extrabold text-sky-200 shadow">
+          <span>🪢</span>
+          <span>TARIK</span>
+        </button>
+        <button id="touch-jump" class="w-16 h-12 sm:w-20 sm:h-12 rounded-2xl bg-emerald-500 active:bg-emerald-400 text-slate-950 font-extrabold text-sm sm:text-base shadow">
+          LOMPAT
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ANIMAL_CHARACTERS = [
+      {
+        id: 'cat',
+        name: 'Kucing Oren',
+        color: '#f97316',
+        accent: '#ffedd5',
+        earColor: '#ea580c',
+        trait: 'Lincah & Barbar',
+        svg: `<svg viewBox="0 0 64 64" class="w-12 h-12 mx-auto">
+          <polygon points="12,24 18,6 28,20" fill="#ea580c"/>
+          <polygon points="52,24 46,6 36,20" fill="#ea580c"/>
+          <circle cx="32" cy="36" r="22" fill="#f97316"/>
+          <ellipse cx="32" cy="42" rx="12" ry="9" fill="#ffedd5"/>
+          <circle cx="24" cy="32" r="3.5" fill="#0f172a"/>
+          <circle cx="40" cy="32" r="3.5" fill="#0f172a"/>
+          <circle cx="25" cy="31" r="1.2" fill="#ffffff"/>
+          <circle cx="41" cy="31" r="1.2" fill="#ffffff"/>
+          <polygon points="29,38 35,38 32,42" fill="#fb7185"/>
+          <path d="M27 44 Q32 48 37 44" stroke="#0f172a" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        </svg>`
+      },
+      {
+        id: 'shiba',
+        name: 'Anjing Shiba',
+        color: '#eab308',
+        accent: '#fef9c3',
+        earColor: '#ca8a04',
+        trait: 'Setia tapi Panikan',
+        svg: `<svg viewBox="0 0 64 64" class="w-12 h-12 mx-auto">
+          <polygon points="10,26 16,8 28,22" fill="#ca8a04"/>
+          <polygon points="54,26 48,8 36,22" fill="#ca8a04"/>
+          <circle cx="32" cy="36" r="22" fill="#eab308"/>
+          <path d="M12,38 Q32,28 52,38 Q50,56 32,58 Q14,56 12,38 Z" fill="#fef9c3"/>
+          <circle cx="23" cy="32" r="3.5" fill="#0f172a"/>
+          <circle cx="41" cy="32" r="3.5" fill="#0f172a"/>
+          <ellipse cx="23" cy="26" rx="3" ry="1.5" fill="#ffffff"/>
+          <ellipse cx="41" cy="26" rx="3" ry="1.5" fill="#ffffff"/>
+          <circle cx="32" cy="39" r="3.2" fill="#0f172a"/>
+          <path d="M28 45 Q32 49 36 45" stroke="#0f172a" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        </svg>`
+      },
+      {
+        id: 'frog',
+        name: 'Katak Zuma',
+        color: '#22c55e',
+        accent: '#dcfce7',
+        earColor: '#16a34a',
+        trait: 'Lompat Kodok',
+        svg: `<svg viewBox="0 0 64 64" class="w-12 h-12 mx-auto">
+          <circle cx="20" cy="18" r="9" fill="#22c55e"/>
+          <circle cx="44" cy="18" r="9" fill="#22c55e"/>
+          <circle cx="20" cy="18" r="5" fill="#ffffff"/>
+          <circle cx="44" cy="18" r="5" fill="#ffffff"/>
+          <circle cx="20" cy="18" r="2.5" fill="#0f172a"/>
+          <circle cx="44" cy="18" r="2.5" fill="#0f172a"/>
+          <ellipse cx="32" cy="38" rx="24" ry="19" fill="#22c55e"/>
+          <ellipse cx="32" cy="43" rx="16" ry="11" fill="#dcfce7"/>
+          <path d="M20 40 Q32 49 44 40" stroke="#0f172a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        </svg>`
+      },
+      {
+        id: 'panda',
+        name: 'Panda Santuy',
+        color: '#f8fafc',
+        accent: '#1e293b',
+        earColor: '#0f172a',
+        trait: 'Berat tapi Stabil',
+        svg: `<svg viewBox="0 0 64 64" class="w-12 h-12 mx-auto">
+          <circle cx="15" cy="18" r="8" fill="#0f172a"/>
+          <circle cx="49" cy="18" r="8" fill="#0f172a"/>
+          <circle cx="32" cy="36" r="22" fill="#f8fafc"/>
+          <ellipse cx="22" cy="33" rx="6" ry="5" transform="rotate(-15 22 33)" fill="#0f172a"/>
+          <ellipse cx="42" cy="33" rx="6" ry="5" transform="rotate(15 42 33)" fill="#0f172a"/>
+          <circle cx="23" cy="32" r="2" fill="#ffffff"/>
+          <circle cx="41" cy="32" r="2" fill="#ffffff"/>
+          <ellipse cx="32" cy="40" rx="3.5" ry="2.5" fill="#0f172a"/>
+          <path d="M27 45 Q32 48 37 45" stroke="#0f172a" stroke-width="2" fill="none"/>
+        </svg>`
+      },
+      {
+        id: 'fox',
+        name: 'Rubah Licik',
+        color: '#ef4444',
+        accent: '#fff1f2',
+        earColor: '#991b1b',
+        trait: 'Jago Baca Trap',
+        svg: `<svg viewBox="0 0 64 64" class="w-12 h-12 mx-auto">
+          <polygon points="10,26 15,5 28,21" fill="#ef4444"/>
+          <polygon points="54,26 49,5 36,21" fill="#ef4444"/>
+          <polygon points="32,58 10,34 20,20 44,20 54,34" fill="#ef4444"/>
+          <polygon points="32,58 12,36 24,38 32,44 40,38 52,36" fill="#fff1f2"/>
+          <circle cx="23" cy="32" r="3" fill="#0f172a"/>
+          <circle cx="41" cy="32" r="3" fill="#0f172a"/>
+          <circle cx="32" cy="45" r="3" fill="#0f172a"/>
+        </svg>`
+      },
+      {
+        id: 'penguin',
+        name: 'Penguin Licin',
+        color: '#38bdf8',
+        accent: '#f8fafc',
+        earColor: '#0284c7',
+        trait: 'Tukang Kepeleset',
+        svg: `<svg viewBox="0 0 64 64" class="w-12 h-12 mx-auto">
+          <ellipse cx="32" cy="36" rx="21" ry="23" fill="#0284c7"/>
+          <ellipse cx="32" cy="39" rx="15" ry="17" fill="#f8fafc"/>
+          <circle cx="24" cy="29" r="3.2" fill="#0f172a"/>
+          <circle cx="40" cy="29" r="3.2" fill="#0f172a"/>
+          <polygon points="26,35 38,35 32,43" fill="#f59e0b"/>
+        </svg>`
+      }
+    ];
+
+    const AudioEngine = {
+      ctx: null,
+      volume: 0.7,
+      muted: false,
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      },
+      playTone(freq, type, duration, slideFreq = null) {
+        if (this.muted || this.volume <= 0) return;
+        this.init();
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+        if (slideFreq) {
+          osc.frequency.exponentialRampToValueAtTime(slideFreq, this.ctx.currentTime + duration);
+        }
+        gain.gain.setValueAtTime(this.volume * 0.25, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + duration);
+      },
+      jump() { this.playTone(320, 'sine', 0.18, 620); },
+      trap() { this.playTone(180, 'sawtooth', 0.22, 85); },
+      pull() { this.playTone(440, 'triangle', 0.12, 280); },
+      die() {
+        this.playTone(300, 'sawtooth', 0.35, 65);
+        setTimeout(() => this.playTone(160, 'square', 0.35, 50), 120);
+      },
+      win() {
+        this.playTone(523.25, 'triangle', 0.15);
+        setTimeout(() => this.playTone(659.25, 'triangle', 0.15), 110);
+        setTimeout(() => this.playTone(783.99, 'triangle', 0.28), 220);
+      }
+    };
+
+    const savedId = localStorage.getItem('tali_nekat_pid') || ('usr_' + Math.random().toString(36).substring(2, 9));
+    localStorage.setItem('tali_nekat_pid', savedId);
+
+    const STATE = {
+      playerId: savedId,
+      playerName: localStorage.getItem('tali_nekat_my_name') || '',
+      mode: 'solo',
+      roomCode: null,
+      isHost: true,
+      players: [],
+      unlockedSetpoint: parseInt(localStorage.getItem('tali_nekat_setpoint') || '1', 10),
+      currentStage: 1,
+      activeSoloCharIndex: 0,
+      lobbyPollTimer: null,
+      gameSyncTimer: null
+    };
+
+    async function initDefaultPlayerName() {
+      try {
+        if (!STATE.playerName) {
+          const res = await fetch('/api/player', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'init', playerId: STATE.playerId })
+          });
+          const data = await res.json();
+          if (data.ok && data.name) {
+            STATE.playerName = data.name;
+            localStorage.setItem('tali_nekat_my_name', data.name);
+          }
+        } else {
+          await fetch('/api/player', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'update', playerId: STATE.playerId, newName: STATE.playerName })
+          });
+        }
+
+        const progRes = await fetch(`/api/progress?playerId=${STATE.playerId}`);
+        const progData = await progRes.json();
+        if (progData.ok && progData.unlockedSetpoint > STATE.unlockedSetpoint) {
+          STATE.unlockedSetpoint = progData.unlockedSetpoint;
+          localStorage.setItem('tali_nekat_setpoint', String(STATE.unlockedSetpoint));
+        }
+      } catch {
+        if (!STATE.playerName) {
+          STATE.playerName = 'KucingOren_' + Math.floor(100 + Math.random() * 899);
+        }
+      }
+      document.getElementById('badge-player-name').textContent = STATE.playerName;
+    }
+
+    function generateRandomPlayerName() {
+      const prefixes = ['KucingBarbar', 'KodokTerbang', 'PandaMager', 'RubahSalto', 'ShibaPanik', 'BebekNeptunus'];
+      const p = prefixes[Math.floor(Math.random() * prefixes.length)];
+      const num = Math.floor(100 + Math.random() * 899);
+      document.getElementById('input-player-name').value = `${p}_${num}`;
+    }
+
+    async function savePlayerName() {
+      const input = document.getElementById('input-player-name').value.trim();
+      const msgEl = document.getElementById('name-validation-msg');
+      msgEl.textContent = 'Mengecek ketersediaan nama di MongoDB...';
+      msgEl.className = 'text-xs mt-1.5 text-sky-400';
+
+      try {
+        const res = await fetch('/api/player', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'update',
+            playerId: STATE.playerId,
+            newName: input,
+            oldName: STATE.playerName
+          })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          STATE.playerName = data.name;
+          localStorage.setItem('tali_nekat_my_name', data.name);
+          document.getElementById('badge-player-name').textContent = data.name;
+          msgEl.textContent = `✅ Nama "${data.name}" berhasil disimpan & dikunci!`;
+          msgEl.className = 'text-xs mt-1.5 text-emerald-400 font-bold';
+          showToast(`Nama "${data.name}" dikunci di database!`, 'success');
+        } else {
+          msgEl.textContent = '❌ ' + (data.error || 'Nama sudah dipakai pemain lain!');
+          msgEl.className = 'text-xs mt-1.5 text-rose-400 font-bold';
+          showToast(data.error || 'Nama sudah terpakai!', 'error');
+        }
+      } catch {
+        msgEl.textContent = '❌ Gagal terhubung ke server Vercel.';
+        msgEl.className = 'text-xs mt-1.5 text-rose-400 font-bold';
+      }
+    }
+
+    function showToast(text, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = {
+        info: 'bg-slate-800 border-slate-600 text-white',
+        success: 'bg-emerald-950/95 border-emerald-500 text-emerald-200',
+        error: 'bg-rose-950/95 border-rose-500 text-rose-200',
+        warn: 'bg-amber-950/95 border-amber-500 text-amber-200'
+      };
+      el.className = `px-4 py-2.5 rounded-2xl border text-xs sm:text-sm font-bold shadow-xl text-center transition-all duration-300 ${colors[type] || colors.info}`;
+      el.textContent = text;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 2600);
+    }
+
+    function showScreen(screenId) {
+      ['screen-menu', 'screen-mode', 'screen-room-choice', 'screen-lobby', 'screen-game'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+      document.getElementById(screenId).classList.remove('hidden');
+    }
+
+    function openModeSelect() {
+      AudioEngine.init();
+      showScreen('screen-mode');
+    }
+
+    function openSettings() {
+      document.getElementById('input-player-name').value = STATE.playerName;
+      document.getElementById('name-validation-msg').textContent = 'Nama otomatis dibuat oleh sistem. Tidak boleh sama dengan pemain lain.';
+      document.getElementById('name-validation-msg').className = 'text-xs mt-1.5 text-slate-400';
+      document.getElementById('screen-settings').classList.remove('hidden');
+    }
+
+    function closeSettings() {
+      document.getElementById('screen-settings').classList.add('hidden');
+    }
+
+    function openCredit() {
+      document.getElementById('screen-credit').classList.remove('hidden');
+    }
+
+    function closeCredit() {
+      document.getElementById('screen-credit').classList.add('hidden');
+    }
+
+    function updateVolume(val) {
+      AudioEngine.volume = parseInt(val, 10) / 100;
+      AudioEngine.muted = AudioEngine.volume === 0;
+      document.getElementById('volume-percent').textContent = val + '%';
+      document.getElementById('volume-icon').textContent = AudioEngine.muted ? '🔇' : '🔊';
+      document.getElementById('btn-hud-mute').textContent = AudioEngine.muted ? '🔇' : '🔊';
+    }
+
+    function toggleMuteQuick() {
+      AudioEngine.muted = !AudioEngine.muted;
+      document.getElementById('btn-hud-mute').textContent = AudioEngine.muted ? '🔇' : '🔊';
+    }
+
+    function playTestSound() {
+      AudioEngine.jump();
+      setTimeout(() => AudioEngine.win(), 200);
+    }
+
+    function startSoloSetup() {
+      STATE.mode = 'solo';
+      STATE.isHost = true;
+      STATE.roomCode = null;
+      STATE.players = [
+        { id: STATE.playerId, name: STATE.playerName + ' (P1)', charId: 'cat', isHost: true },
+        { id: 'solo_p2', name: STATE.playerName + ' (P2)', charId: 'shiba', isHost: false }
+      ];
+      openLobbyUI();
+    }
+
+    function openRoomChoice() {
+      showScreen('screen-room-choice');
+    }
+
+    async function createMultiplayerRoom() {
+      try {
+        const res = await fetch('/api/room', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'create',
+            player: { id: STATE.playerId, name: STATE.playerName },
+            stage: STATE.unlockedSetpoint
+          })
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          showToast(data.error || 'Gagal membuat room', 'error');
+          return;
+        }
+        STATE.mode = 'multiplayer';
+        STATE.isHost = true;
+        STATE.roomCode = data.room.code;
+        STATE.players = data.room.players;
+        openLobbyUI();
+        startLobbyPolling();
+        showToast(`Room ${data.room.code} dibuat! Bagikan kodenya ke temanmu.`, 'success');
+      } catch {
+        showToast('Gagal terhubung ke server Vercel.', 'error');
+      }
+    }
+
+    async function joinMultiplayerRoom() {
+      const raw = document.getElementById('input-join-code').value.trim().toUpperCase();
+      if (raw.length < 4) {
+        showToast('Masukkan kode room 6 karakter yang valid!', 'error');
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/room', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'join',
+            roomCode: raw,
+            player: { id: STATE.playerId, name: STATE.playerName }
+          })
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          showToast(data.error || 'Room tidak ditemukan!', 'error');
+          return;
+        }
+
+        STATE.mode = 'multiplayer';
+        STATE.isHost = data.room.hostId === STATE.playerId;
+        STATE.roomCode = data.room.code;
+        STATE.players = data.room.players;
+        openLobbyUI();
+        startLobbyPolling();
+        showToast(`Berhasil bergabung ke Room ${data.room.code}!`, 'success');
+      } catch {
+        showToast('Gagal terhubung ke server Vercel.', 'error');
+      }
+    }
+
+    function startLobbyPolling() {
+      clearInterval(STATE.lobbyPollTimer);
+      STATE.lobbyPollTimer = setInterval(async () => {
+        if (!STATE.roomCode || STATE.mode !== 'multiplayer') return;
+        try {
+          const res = await fetch(`/api/room?code=${STATE.roomCode}`);
+          const data = await res.json();
+          if (data.ok && data.room) {
+            STATE.players = data.room.players;
+            renderLobby();
+            if (data.room.started && !STATE.isHost) {
+              clearInterval(STATE.lobbyPollTimer);
+              STATE.currentStage = data.room.stage || 1;
+              startGameEngine(STATE.currentStage);
+            }
+          }
+        } catch {}
+      }, 1000);
+    }
+
+    function copyRoomCode() {
+      if (!STATE.roomCode) return;
+      const tempInput = document.createElement('input');
+      tempInput.value = STATE.roomCode;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+      showToast(`Kode Room "${STATE.roomCode}" disalin!`, 'success');
+    }
+
+    function leaveLobby() {
+      clearInterval(STATE.lobbyPollTimer);
+      STATE.roomCode = null;
+      showScreen('screen-mode');
+    }
+
+    function openLobbyUI() {
+      showScreen('screen-lobby');
+      const select = document.getElementById('select-stage-start');
+      select.innerHTML = '';
+      for (let s = 1; s <= STATE.unlockedSetpoint; s++) {
+        const opt = document.createElement('option');
+        opt.value = s;
+        opt.textContent = `Stage ${s}`;
+        if (s === STATE.unlockedSetpoint) opt.selected = true;
+        select.appendChild(opt);
+      }
+      document.getElementById('lobby-setpoint-num').textContent = STATE.unlockedSetpoint;
+      renderLobby();
+    }
+
+    let soloPickSlot = 0;
+
+    async function selectCharacterInLobby(charId) {
+      if (STATE.mode === 'solo') {
+        const otherSlot = soloPickSlot === 0 ? 1 : 0;
+        if (STATE.players[otherSlot].charId === charId) {
+          showToast('Karakter ini sudah dipakai oleh karakter satunya dalam tim!', 'warn');
+          return;
+        }
+        STATE.players[soloPickSlot].charId = charId;
+        soloPickSlot = otherSlot;
+        AudioEngine.playTone(520, 'sine', 0.1);
+        renderLobby();
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/room', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'select_char',
+            roomCode: STATE.roomCode,
+            player: { id: STATE.playerId },
+            charId
+          })
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          showToast(data.error || 'Karakter sudah dipilih temanmu!', 'error');
+          return;
+        }
+        STATE.players = data.room.players;
+        AudioEngine.playTone(520, 'sine', 0.1);
+        renderLobby();
+      } catch {
+        showToast('Gagal memilih karakter.', 'error');
+      }
+    }
+
+    function renderLobby() {
+      const isSolo = STATE.mode === 'solo';
+      document.getElementById('lobby-room-code-box').classList.toggle('hidden', isSolo);
+      document.getElementById('lobby-solo-badge').classList.toggle('hidden', !isSolo);
+
+      if (!isSolo && STATE.roomCode) {
+        document.getElementById('display-room-code').textContent = STATE.roomCode;
+      }
+
+      const hintEl = document.getElementById('char-select-turn-hint');
+      if (isSolo) {
+        hintEl.textContent = `Klik hewan untuk Karakter ${soloPickSlot === 0 ? 'P1' : 'P2'}`;
+      } else {
+        hintEl.textContent = 'Pilih hewan unikmu';
+      }
+
+      const grid = document.getElementById('character-grid');
+      grid.innerHTML = '';
+      ANIMAL_CHARACTERS.forEach(char => {
+        const owner = STATE.players.find(p => p.charId === char.id);
+        const isLockedByOther = owner && !isSolo && owner.id !== STATE.playerId;
+
+        const btn = document.createElement('button');
+        btn.disabled = isLockedByOther;
+        btn.onclick = () => selectCharacterInLobby(char.id);
+        btn.className = `relative p-2.5 rounded-2xl border-2 text-center transition-all flex flex-col items-center justify-between ${
+          isLockedByOther
+            ? 'bg-slate-950/70 border-rose-500/40 opacity-50 cursor-not-allowed'
+            : owner
+              ? 'bg-amber-500/20 border-amber-400 shadow-lg scale-[1.02]'
+              : 'bg-slate-800/80 border-slate-700 hover:border-slate-500'
+        }`;
+
+        let badgeHtml = '';
+        if (owner) {
+          const label = isSolo ? (owner.id === STATE.playerId ? 'P1' : 'P2') : (owner.id === STATE.playerId ? 'KAMU' : 'DIPAKAI');
+          const badgeColor = isLockedByOther ? 'bg-rose-600 text-white' : 'bg-amber-400 text-slate-950';
+          badgeHtml = `<span class="absolute -top-2 right-1.5 px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${badgeColor}">${label}</span>`;
+        }
+
+        btn.innerHTML = `
+          ${badgeHtml}
+          <div class="my-1">${char.svg}</div>
+          <div class="text-xs font-extrabold text-white leading-tight">${char.name}</div>
+          <div class="text-[10px] text-slate-400 leading-tight mt-0.5">${char.trait}</div>
+        `;
+        grid.appendChild(btn);
+      });
+
+      const listEl = document.getElementById('lobby-players-list');
+      listEl.innerHTML = '';
+      for (let i = 0; i < 2; i++) {
+        const p = STATE.players[i];
+        const card = document.createElement('div');
+        if (p) {
+          const charObj = ANIMAL_CHARACTERS.find(c => c.id === p.charId) || ANIMAL_CHARACTERS[0];
+          card.className = 'flex items-center gap-3 p-3 rounded-2xl bg-slate-800 border border-slate-700';
+          card.innerHTML = `
+            <div class="w-12 h-12 rounded-xl bg-slate-900 flex items-center justify-center shrink-0">
+              ${charObj.svg}
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5">
+                <span class="font-extrabold text-sm text-white truncate">${p.name}</span>
+                ${p.isHost ? '<span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[10px] font-bold">HOST</span>' : ''}
+              </div>
+              <div class="text-xs text-emerald-400 font-bold">Karakter: ${charObj.name}</div>
+            </div>
+          `;
+        } else {
+          card.className = 'flex items-center justify-center p-3 rounded-2xl bg-slate-950/60 border border-dashed border-slate-700 text-xs text-slate-500';
+          card.textContent = 'Menunggu Pemain ke-2 bergabung...';
+        }
+        listEl.appendChild(card);
+      }
+
+      const startBtn = document.getElementById('btn-host-start');
+      const waitMsg = document.getElementById('lobby-wait-msg');
+      if (STATE.isHost) {
+        startBtn.classList.remove('hidden');
+        waitMsg.classList.add('hidden');
+      } else {
+        startBtn.classList.add('hidden');
+        waitMsg.classList.remove('hidden');
+      }
+    }
+
+    async function launchGameFromLobby() {
+      const selectedStage = parseInt(document.getElementById('select-stage-start').value || '1', 10);
+      STATE.currentStage = selectedStage;
+
+      if (STATE.mode === 'multiplayer' && STATE.roomCode) {
+        clearInterval(STATE.lobbyPollTimer);
+        await fetch('/api/room', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'start',
+            roomCode: STATE.roomCode,
+            player: { id: STATE.playerId },
+            stage: selectedStage
+          })
+        });
+      }
+
+      startGameEngine(selectedStage);
+    }
+
+    const TROLL_TITLES = [
+      'Langkah Pertama yang Menipu',
+      'Lantai PHP (Pemberi Harapan Palsu)',
+      'Langit-Langit Diet Ketat',
+      'Awas Kepala Kejedot!',
+      'Jembatan Gaib Tanpa Permisi',
+      'Tali Cinta Jangan Kejauhan',
+      'Pijakan Malas Gerak',
+      'Lorong Terjepit Masa Lalu',
+      'Hujan Balok dari Langit',
+      'Ujian Kesabaran Tingkat Dewa'
+    ];
+
+    function buildStageData(stageNum) {
+      let seed = stageNum * 9973 + 1337;
+      const rand = () => {
+        seed = (seed * 16807) % 2147483647;
+        return (seed - 1) / 2147483646;
+      };
+
+      const stageLength = Math.min(5400, 1150 + (stageNum - 1) * 42);
+      const difficulty = Math.min(1, stageNum / 100);
+
+      const platforms = [];
+      const traps = [];
+
+      platforms.push({
+        id: 'start_plat',
+        x: 40,
+        y: 340,
+        w: 220,
+        h: 40,
+        type: 'solid',
+        color: '#334155'
+      });
+
+      let cursorX = 290;
+      let cursorY = 340;
+      let segIndex = 0;
+
+      while (cursorX < stageLength - 260) {
+        segIndex++;
+        const gap = 55 + Math.floor(rand() * (45 + difficulty * 45));
+        cursorX += gap;
+
+        const deltaY = Math.floor((rand() - 0.5) * (90 + difficulty * 60));
+        cursorY = Math.max(190, Math.min(390, cursorY + deltaY));
+
+        const platW = Math.max(85, Math.floor(175 - difficulty * 65 - rand() * 30));
+        const roll = rand();
+
+        if (roll < 0.26 && stageNum >= 1) {
+          platforms.push({
+            id: `plat_${segIndex}`,
+            x: cursorX,
+            y: cursorY,
+            w: platW,
+            h: 32,
+            type: 'vanishing',
+            triggerDist: 65 + rand() * 35,
+            triggered: false,
+            alpha: 1,
+            color: '#475569'
+          });
+        } else if (roll < 0.50 && stageNum >= 2) {
+          const shiftX = (rand() > 0.5 ? 1 : -1) * (65 + rand() * 55);
+          const shiftY = (rand() - 0.5) * 60;
+          platforms.push({
+            id: `plat_${segIndex}`,
+            x: cursorX,
+            y: cursorY,
+            origX: cursorX,
+            origY: cursorY,
+            targetX: cursorX + shiftX,
+            targetY: cursorY + shiftY,
+            w: platW,
+            h: 32,
+            type: 'shifting',
+            triggerDist: 80,
+            triggered: false,
+            color: '#0284c7'
+          });
+        } else {
+          platforms.push({
+            id: `plat_${segIndex}`,
+            x: cursorX,
+            y: cursorY,
+            w: platW,
+            h: 34,
+            type: 'solid',
+            color: '#334155'
+          });
+
+          const trapRoll = rand();
+          if (trapRoll < 0.45) {
+            traps.push({
+              id: `fall_${segIndex}`,
+              x: cursorX + platW * 0.25,
+              y: 35,
+              w: Math.min(54, platW * 0.55),
+              h: 44,
+              vy: 0,
+              type: 'falling_block',
+              triggerRangeX: 85,
+              triggered: false,
+              fallen: false
+            });
+          } else if (trapRoll < 0.82) {
+            traps.push({
+              id: `crush_${segIndex}`,
+              x: cursorX + platW * 0.2,
+              y: 20,
+              w: Math.max(55, platW * 0.65),
+              h: 50,
+              targetH: Math.max(130, cursorY - 92),
+              type: 'narrow_wall',
+              triggerRangeX: 95,
+              triggered: false
+            });
+          }
+        }
+
+        cursorX += platW;
+      }
+
+      const goalX = cursorX + 75;
+      const goalY = 330;
+      platforms.push({
+        id: 'goal_plat',
+        x: goalX,
+        y: goalY,
+        w: 210,
+        h: 45,
+        type: 'solid',
+        color: '#065f46'
+      });
+
+      const title = stageNum === 100
+        ? 'STAGE 100: PUNCAK KEGILAAN TALI NEKAT!'
+        : `Stage ${stageNum}: ${TROLL_TITLES[(stageNum - 1) % TROLL_TITLES.length]}`;
+
+      return {
+        stageNum,
+        title,
+        length: goalX + 240,
+        platforms,
+        traps,
+        goal: { x: goalX + 120, y: goalY - 75, w: 46, h: 75 }
+      };
+    }
+
+    const GAME = {
+      running: false,
+      paused: false,
+      stageData: null,
+      cameraX: 0,
+      animId: null,
+      ROPE_MAX_LEN: 175,
+      ROPE_MIN_LEN: 28,
+      GRAVITY: 0.56,
+      players: [],
+      keys: {},
+      touch: { left: false, right: false, jump: false, pull: false }
+    };
+
+    function createPlayerEntity(index, charId, startX, startY) {
+      const charInfo = ANIMAL_CHARACTERS.find(c => c.id === charId) || ANIMAL_CHARACTERS[index];
+      return {
+        index,
+        charId: charInfo.id,
+        name: charInfo.name,
+        color: charInfo.color,
+        accent: charInfo.accent,
+        earColor: charInfo.earColor,
+        x: startX,
+        y: startY,
+        w: 34,
+        h: 34,
+        vx: 0,
+        vy: 0,
+        onGround: false,
+        facing: 1,
+        jumpCooldown: 0
+      };
+    }
+
+    function startGameEngine(stageNum) {
+      showScreen('screen-game');
+      document.getElementById('game-overlay').classList.add('hidden');
+      STATE.currentStage = stageNum;
+
+      document.getElementById('hud-stage').textContent = stageNum;
+      document.getElementById('hud-setpoint').textContent = `Stage ${STATE.unlockedSetpoint}`;
+
+      const isSolo = STATE.mode === 'solo';
+      document.getElementById('btn-switch-char').classList.toggle('hidden', !isSolo);
+      STATE.activeSoloCharIndex = 0;
+      document.getElementById('active-char-label').textContent = 'P1';
+
+      GAME.stageData = buildStageData(stageNum);
+      document.getElementById('hud-stage-title').textContent = GAME.stageData.title;
+      document.getElementById('troll-banner').textContent = `Stage ${stageNum}: Berjalanlah serempak! Tali maksimal 7cm.`;
+
+      const p1Char = STATE.players[0] ? STATE.players[0].charId : 'cat';
+      const p2Char = STATE.players[1] ? STATE.players[1].charId : 'shiba';
+      GAME.players = [
+        createPlayerEntity(0, p1Char, 80, 280),
+        createPlayerEntity(1, p2Char, 145, 280)
+      ];
+
+      GAME.cameraX = 0;
+      GAME.running = true;
+      GAME.paused = false;
+
+      if (STATE.mode === 'multiplayer' && STATE.roomCode) {
+        startMultiplayerSyncLoop();
+      }
+
+      resizeCanvas();
+      if (GAME.animId) cancelAnimationFrame(GAME.animId);
+      gameLoop();
+    }
+
+    function startMultiplayerSyncLoop() {
+      clearInterval(STATE.gameSyncTimer);
+      STATE.gameSyncTimer = setInterval(async () => {
+        if (!GAME.running || !STATE.roomCode) return;
+        const myIdx = STATE.isHost ? 0 : 1;
+        const mateIdx = STATE.isHost ? 1 : 0;
+        const me = GAME.players[myIdx];
+        const mate = GAME.players[mateIdx];
+        const mateProfile = STATE.players[mateIdx];
+
+        try {
+          const res = await fetch('/api/room', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'sync',
+              roomCode: STATE.roomCode,
+              player: { id: STATE.playerId },
+              stateSync: { x: me.x, y: me.y, vx: me.vx, vy: me.vy, stage: STATE.currentStage }
+            })
+          });
+          const data = await res.json();
+          if (data.ok && data.room?.positions && mateProfile) {
+            const remotePos = data.room.positions[mateProfile.id];
+            if (remotePos) {
+              mate.x += (remotePos.x - mate.x) * 0.45;
+              mate.y += (remotePos.y - mate.y) * 0.45;
+            }
+          }
+        } catch {}
+      }, 140);
+    }
+
+    function restartCurrentStage() {
+      startGameEngine(STATE.currentStage);
+    }
+
+    function exitToMenuFromGame() {
+      GAME.running = false;
+      clearInterval(STATE.gameSyncTimer);
+      if (GAME.animId) cancelAnimationFrame(GAME.animId);
+      showScreen('screen-menu');
+    }
+
+    function switchActiveSoloChar() {
+      STATE.activeSoloCharIndex = STATE.activeSoloCharIndex === 0 ? 1 : 0;
+      const p = GAME.players[STATE.activeSoloCharIndex];
+      document.getElementById('active-char-label').textContent = STATE.activeSoloCharIndex === 0 ? `P1 (${p.name})` : `P2 (${p.name})`;
+      AudioEngine.playTone(460, 'sine', 0.08);
+    }
+
+    function triggerGameOver(reason) {
+      if (GAME.paused) return;
+      GAME.paused = true;
+      AudioEngine.die();
+
+      document.getElementById('overlay-emoji').textContent = '💀';
+      document.getElementById('overlay-title').textContent = 'GAME OVER!';
+      document.getElementById('overlay-title').className = 'text-2xl font-extrabold text-rose-400';
+      document.getElementById('overlay-desc').textContent = `${reason} Mengulang dari Setpoint Stage ${STATE.unlockedSetpoint}.`;
+      const btn = document.getElementById('overlay-btn-primary');
+      btn.textContent = `↻ Ulang dari Setpoint (Stage ${STATE.unlockedSetpoint})`;
+      btn.className = 'btn-game w-full py-3.5 rounded-2xl bg-amber-500 text-slate-950 font-extrabold text-base';
+      btn.dataset.action = 'retry_setpoint';
+
+      document.getElementById('game-overlay').classList.remove('hidden');
+    }
+
+    function triggerStageClear() {
+      if (GAME.paused) return;
+      GAME.paused = true;
+      AudioEngine.win();
+
+      const nextStage = Math.min(100, STATE.currentStage + 1);
+      if (nextStage > STATE.unlockedSetpoint) {
+        STATE.unlockedSetpoint = nextStage;
+        localStorage.setItem('tali_nekat_setpoint', String(STATE.unlockedSetpoint));
+        fetch('/api/progress', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ playerId: STATE.playerId, unlockedSetpoint: nextStage })
+        }).catch(() => {});
+      }
+
+      if (STATE.currentStage >= 100) {
+        document.getElementById('overlay-emoji').textContent = '👑';
+        document.getElementById('overlay-title').textContent = 'TAMAT 100 STAGE!';
+        document.getElementById('overlay-title').className = 'text-2xl font-extrabold text-amber-300';
+        document.getElementById('overlay-desc').textContent = 'Luar biasa! Kalian menaklukkan 100 stage Tali Nekat tanpa memutus tali persahabatan!';
+        const btn = document.getElementById('overlay-btn-primary');
+        btn.textContent = 'Main Ulang dari Stage 1';
+        btn.dataset.action = 'restart_1';
+      } else {
+        document.getElementById('overlay-emoji').textContent = '🚩';
+        document.getElementById('overlay-title').textContent = `STAGE ${STATE.currentStage} SELESAI!`;
+        document.getElementById('overlay-title').className = 'text-2xl font-extrabold text-emerald-400';
+        document.getElementById('overlay-desc').textContent = `Setpoint diperbarui ke Stage ${nextStage}! Siap menghadapi jebakan berikutnya?`;
+        const btn = document.getElementById('overlay-btn-primary');
+        btn.textContent = `Lanjut ke Stage ${nextStage} →`;
+        btn.className = 'btn-game w-full py-3.5 rounded-2xl bg-emerald-500 text-slate-950 font-extrabold text-base';
+        btn.dataset.action = 'next_stage';
+      }
+
+      document.getElementById('game-overlay').classList.remove('hidden');
+    }
+
+    function handleOverlayPrimaryAction() {
+      const action = document.getElementById('overlay-btn-primary').dataset.action;
+      if (action === 'retry_setpoint') {
+        startGameEngine(STATE.unlockedSetpoint);
+      } else if (action === 'next_stage') {
+        startGameEngine(Math.min(100, STATE.currentStage + 1));
+      } else {
+        startGameEngine(1);
+      }
+    }
+
+    function updatePhysics() {
+      if (!GAME.running || GAME.paused || !GAME.stageData) return;
+
+      const p1 = GAME.players[0];
+      const p2 = GAME.players[1];
+      const speed = 3.9;
+      const jumpForce = -11.2;
+
+      let p1Move = 0;
+      let p2Move = 0;
+      let p1Jump = false;
+      let p2Jump = false;
+
+      if (STATE.mode === 'solo') {
+        const activeIdx = STATE.activeSoloCharIndex;
+        const hasDualInput = GAME.keys['KeyA'] || GAME.keys['KeyD'] || GAME.keys['ArrowLeft'] || GAME.keys['ArrowRight'];
+
+        if (hasDualInput && !GAME.touch.left && !GAME.touch.right) {
+          if (GAME.keys['KeyA']) p1Move -= 1;
+          if (GAME.keys['KeyD']) p1Move += 1;
+          if (GAME.keys['KeyW']) p1Jump = true;
+
+          if (GAME.keys['ArrowLeft']) p2Move -= 1;
+          if (GAME.keys['ArrowRight']) p2Move += 1;
+          if (GAME.keys['ArrowUp']) p2Jump = true;
+        } else {
+          let dir = 0;
+          if (GAME.touch.left || GAME.keys['ArrowLeft'] || GAME.keys['KeyA']) dir -= 1;
+          if (GAME.touch.right || GAME.keys['ArrowRight'] || GAME.keys['KeyD']) dir += 1;
+          const doJump = GAME.touch.jump || GAME.keys['ArrowUp'] || GAME.keys['KeyW'] || GAME.keys['Space'];
+
+          if (activeIdx === 0) {
+            p1Move = dir;
+            p1Jump = doJump;
+            const distX = p1.x - p2.x;
+            if (Math.abs(distX) > 75) p2Move = Math.sign(distX) * 0.92;
+            if (doJump && p2.onGround && Math.abs(distX) < 150) p2Jump = true;
+          } else {
+            p2Move = dir;
+            p2Jump = doJump;
+            const distX = p2.x - p1.x;
+            if (Math.abs(distX) > 75) p1Move = Math.sign(distX) * 0.92;
+            if (doJump && p1.onGround && Math.abs(distX) < 150) p1Jump = true;
+          }
+        }
+      } else {
+        const myIdx = STATE.isHost ? 0 : 1;
+        let myMove = 0;
+        let myJump = false;
+        if (GAME.touch.left || GAME.keys['ArrowLeft'] || GAME.keys['KeyA']) myMove -= 1;
+        if (GAME.touch.right || GAME.keys['ArrowRight'] || GAME.keys['KeyD']) myMove += 1;
+        if (GAME.touch.jump || GAME.keys['ArrowUp'] || GAME.keys['KeyW'] || GAME.keys['Space']) myJump = true;
+
+        if (myIdx === 0) {
+          p1Move = myMove;
+          p1Jump = myJump;
+        } else {
+          p2Move = myMove;
+          p2Jump = myJump;
+        }
+      }
+
+      [p1, p2].forEach((p, idx) => {
+        const move = idx === 0 ? p1Move : p2Move;
+        const wantJump = idx === 0 ? p1Jump : p2Jump;
+
+        if (move !== 0) {
+          p.vx = move * speed;
+          p.facing = Math.sign(move);
+        } else {
+          p.vx *= 0.78;
+          if (Math.abs(p.vx) < 0.1) p.vx = 0;
+        }
+
+        if (wantJump && p.onGround && p.jumpCooldown <= 0) {
+          p.vy = jumpForce;
+          p.onGround = false;
+          p.jumpCooldown = 12;
+          AudioEngine.jump();
+        }
+        if (p.jumpCooldown > 0) p.jumpCooldown--;
+
+        p.vy += GAME.GRAVITY;
+        if (p.vy > 14) p.vy = 14;
+      });
+
+      if (GAME.touch.pull || GAME.keys['KeyE'] || GAME.keys['ShiftLeft']) {
+        const active = GAME.players[STATE.activeSoloCharIndex];
+        const other = GAME.players[STATE.activeSoloCharIndex === 0 ? 1 : 0];
+        const dx = active.x - other.x;
+        const dy = active.y - other.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 45) {
+          other.vx += (dx / dist) * 1.4;
+          other.vy += (dy / dist) * 1.2 - 0.5;
+        }
+      }
+
+      [p1, p2].forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        if (p.x < 10) p.x = 10;
+      });
+
+      const c1x = p1.x + p1.w / 2;
+      const c1y = p1.y + p1.h / 2;
+      const c2x = p2.x + p2.w / 2;
+      const c2y = p2.y + p2.h / 2;
+      const dx = c2x - c1x;
+      const dy = c2y - c1y;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist > GAME.ROPE_MAX_LEN) {
+        const overflow = dist - GAME.ROPE_MAX_LEN;
+        const nx = dx / dist;
+        const ny = dy / dist;
+
+        const correction = overflow * 0.52;
+        p1.x += nx * correction;
+        p1.y += ny * correction;
+        p2.x -= nx * correction;
+        p2.y -= ny * correction;
+
+        const pullStrength = overflow * 0.14;
+        p1.vx += nx * pullStrength;
+        p1.vy += ny * pullStrength;
+        p2.vx -= nx * pullStrength;
+        p2.vy -= ny * pullStrength;
+      }
+
+      const avgPlayerX = (p1.x + p2.x) / 2;
+      [p1, p2].forEach(p => { p.onGround = false; });
+
+      GAME.stageData.platforms.forEach(plat => {
+        if (plat.type === 'vanishing') {
+          const distToPlat = Math.min(
+            Math.abs((p1.x + p1.w / 2) - (plat.x + plat.w / 2)),
+            Math.abs((p2.x + p2.w / 2) - (plat.x + plat.w / 2))
+          );
+          if (!plat.triggered && distToPlat < plat.triggerDist) {
+            plat.triggered = true;
+            AudioEngine.trap();
+            document.getElementById('troll-banner').textContent = '😱 JEBAKAN! Lantai tiba-tiba menghilang!';
+          }
+          if (plat.triggered) {
+            plat.alpha -= 0.055;
+            if (plat.alpha <= 0) return;
+          }
+        }
+
+        if (plat.type === 'shifting') {
+          const distToPlat = Math.min(
+            Math.abs((p1.x + p1.w) - plat.x),
+            Math.abs((p2.x + p2.w) - plat.x)
+          );
+          if (!plat.triggered && distToPlat < plat.triggerDist) {
+            plat.triggered = true;
+            AudioEngine.trap();
+            document.getElementById('troll-banner').textContent = '💨 WUSHH! Pijakannya kabur!';
+          }
+          if (plat.triggered) {
+            plat.x += (plat.targetX - plat.x) * 0.14;
+            plat.y += (plat.targetY - plat.y) * 0.14;
+          }
+        }
+
+        if (plat.type === 'vanishing' && plat.alpha < 0.35) return;
+
+        [p1, p2].forEach(p => {
+          if (
+            p.x + p.w > plat.x + 3 &&
+            p.x < plat.x + plat.w - 3 &&
+            p.y + p.h >= plat.y &&
+            p.y + p.h <= plat.y + plat.h + 16 &&
+            p.vy >= 0
+          ) {
+            p.y = plat.y - p.h;
+            p.vy = 0;
+            p.onGround = true;
+          }
+        });
+      });
+
+      GAME.stageData.traps.forEach(trap => {
+        const nearX = Math.min(
+          Math.abs((p1.x + p1.w / 2) - (trap.x + trap.w / 2)),
+          Math.abs((p2.x + p2.w / 2) - (trap.x + trap.w / 2))
+        );
+
+        if (trap.type === 'falling_block') {
+          if (!trap.triggered && nearX < trap.triggerRangeX) {
+            trap.triggered = true;
+            AudioEngine.trap();
+            document.getElementById('troll-banner').textContent = '⚠️ AWAS! Blok jatuh dari langit!';
+          }
+          if (trap.triggered && !trap.fallen) {
+            trap.vy += 0.78;
+            trap.y += trap.vy;
+            GAME.stageData.platforms.forEach(plat => {
+              if (
+                trap.x + trap.w > plat.x &&
+                trap.x < plat.x + plat.w &&
+                trap.y + trap.h >= plat.y &&
+                trap.y < plat.y
+              ) {
+                trap.y = plat.y - trap.h;
+                trap.fallen = true;
+              }
+            });
+          }
+
+          if (trap.triggered && !trap.fallen) {
+            [p1, p2].forEach(p => {
+              if (rectIntersect(p, trap)) {
+                triggerGameOver(`${p.name} ketimpa blok misterius dari langit!`);
+              }
+            });
+          }
+        }
+
+        if (trap.type === 'narrow_wall') {
+          if (!trap.triggered && nearX < trap.triggerRangeX) {
+            trap.triggered = true;
+            AudioEngine.trap();
+            document.getElementById('troll-banner').textContent = '🧱 DINDING LANGIT MENYEMPIT MENDADAK!';
+          }
+          if (trap.triggered) {
+            trap.h += (trap.targetH - trap.h) * 0.16;
+          }
+          [p1, p2].forEach(p => {
+            if (rectIntersect(p, trap)) {
+              if (p.onGround && trap.y + trap.h > p.y + 8) {
+                triggerGameOver(`${p.name} terjepit dinding yang tiba-tiba menyempit!`);
+              } else {
+                p.y = trap.y + trap.h;
+                p.vy = 2;
+              }
+            }
+          });
+        }
+      });
+
+      const canvasH = document.getElementById('gameCanvas').height || 500;
+      const abyssY = Math.max(480, canvasH + 40);
+      if (p1.y > abyssY || p2.y > abyssY) {
+        const fallenName = p1.y > abyssY ? p1.name : p2.name;
+        triggerGameOver(`${fallenName} jatuh ke jurang dan menarik pasangannya!`);
+        return;
+      }
+
+      const goal = GAME.stageData.goal;
+      const p1AtGoal = Math.abs((p1.x + p1.w / 2) - (goal.x + goal.w / 2)) < 75 && Math.abs(p1.y - goal.y) < 95;
+      const p2AtGoal = Math.abs((p2.x + p2.w / 2) - (goal.x + goal.w / 2)) < 75 && Math.abs(p2.y - goal.y) < 95;
+
+      if (p1AtGoal && p2AtGoal) {
+        triggerStageClear();
+        return;
+      }
+
+      const canvasW = document.getElementById('gameCanvas').width || 800;
+      const targetCamX = Math.max(0, Math.min(GAME.stageData.length - canvasW, avgPlayerX - canvasW * 0.35));
+      GAME.cameraX += (targetCamX - GAME.cameraX) * 0.12;
+    }
+
+    function rectIntersect(a, b) {
+      return (
+        a.x + 4 < b.x + b.w &&
+        a.x + a.w - 4 > b.x &&
+        a.y + 4 < b.y + b.h &&
+        a.y + a.h - 4 > b.y
+      );
+    }
+
+    function renderGame() {
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+
+      const hueShift = (STATE.currentStage * 17) % 360;
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
+      bgGrad.addColorStop(0, `hsl(${hueShift}, 38%, 13%)`);
+      bgGrad.addColorStop(1, '#090d16');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.03)';
+      for (let gx = -((GAME.cameraX * 0.3) % 120); gx < w; gx += 120) {
+        ctx.fillRect(gx, 0, 2, h);
+      }
+
+      if (!GAME.stageData) return;
+
+      ctx.save();
+      ctx.translate(-GAME.cameraX, 0);
+
+      GAME.stageData.platforms.forEach(plat => {
+        if (plat.type === 'vanishing' && plat.alpha <= 0) return;
+        ctx.save();
+        ctx.globalAlpha = plat.type === 'vanishing' ? Math.max(0, plat.alpha) : 1;
+
+        ctx.fillStyle = plat.color;
+        roundRect(ctx, plat.x, plat.y, plat.w, plat.h, 10);
+        ctx.fill();
+
+        ctx.fillStyle = plat.id === 'goal_plat' ? '#34d399' : (plat.type === 'shifting' ? '#38bdf8' : '#64748b');
+        roundRect(ctx, plat.x, plat.y, plat.w, 8, 6);
+        ctx.fill();
+
+        ctx.restore();
+      });
+
+      GAME.stageData.traps.forEach(trap => {
+        if (trap.type === 'falling_block') {
+          ctx.fillStyle = '#e11d48';
+          roundRect(ctx, trap.x, trap.y, trap.w, trap.h, 8);
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(trap.x + 10, trap.y + 14, 8, 8);
+          ctx.fillRect(trap.x + trap.w - 18, trap.y + 14, 8, 8);
+          ctx.fillStyle = '#fda4af';
+          for (let sx = trap.x + 6; sx < trap.x + trap.w - 8; sx += 12) {
+            ctx.beginPath();
+            ctx.moveTo(sx, trap.y + trap.h);
+            ctx.lineTo(sx + 5, trap.y + trap.h + 8);
+            ctx.lineTo(sx + 10, trap.y + trap.h);
+            ctx.fill();
+          }
+        } else if (trap.type === 'narrow_wall') {
+          ctx.fillStyle = '#be123c';
+          roundRect(ctx, trap.x, trap.y, trap.w, trap.h, 8);
+          ctx.fill();
+          ctx.strokeStyle = '#fb7185';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+      });
+
+      const goal = GAME.stageData.goal;
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(goal.x + 6, goal.y, 5, goal.h);
+      ctx.fillStyle = '#10b981';
+      ctx.beginPath();
+      ctx.moveTo(goal.x + 11, goal.y + 4);
+      ctx.lineTo(goal.x + 44, goal.y + 18);
+      ctx.lineTo(goal.x + 11, goal.y + 32);
+      ctx.fill();
+
+      const p1 = GAME.players[0];
+      const p2 = GAME.players[1];
+      const r1x = p1.x + p1.w / 2;
+      const r1y = p1.y + p1.h / 2 + 4;
+      const r2x = p2.x + p2.w / 2;
+      const r2y = p2.y + p2.h / 2 + 4;
+      const dist = Math.hypot(r2x - r1x, r2y - r1y);
+      const tension = Math.min(1, dist / GAME.ROPE_MAX_LEN);
+
+      const sag = (1 - tension) * 24;
+      const midX = (r1x + r2x) / 2;
+      const midY = (r1y + r2y) / 2 + sag;
+
+      ctx.beginPath();
+      ctx.moveTo(r1x, r1y);
+      ctx.quadraticCurveTo(midX, midY, r2x, r2y);
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = tension > 0.88 ? '#fb7185' : '#fbbf24';
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      GAME.players.forEach((p, idx) => {
+        drawAnimalCharacter(ctx, p, idx === STATE.activeSoloCharIndex && STATE.mode === 'solo');
+      });
+
+      ctx.restore();
+    }
+
+    function drawAnimalCharacter(ctx, p, isActiveSolo) {
+      ctx.save();
+      const cx = p.x + p.w / 2;
+
+      if (isActiveSolo) {
+        ctx.beginPath();
+        ctx.arc(cx, p.y - 14, 5, 0, Math.PI * 2);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fill();
+      }
+
+      ctx.fillStyle = p.earColor;
+      if (p.charId === 'frog') {
+        ctx.beginPath();
+        ctx.arc(p.x + 8, p.y + 2, 6, 0, Math.PI * 2);
+        ctx.arc(p.x + p.w - 8, p.y + 2, 6, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.arc(p.x + 7, p.y + 3, 6, 0, Math.PI * 2);
+        ctx.arc(p.x + p.w - 7, p.y + 3, 6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = p.color;
+      roundRect(ctx, p.x, p.y, p.w, p.h, 12);
+      ctx.fill();
+
+      ctx.fillStyle = p.accent;
+      roundRect(ctx, p.x + 6, p.y + 13, p.w - 12, p.h - 15, 8);
+      ctx.fill();
+
+      const eyeOffset = p.facing * 3;
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(cx - 6 + eyeOffset, p.y + 12, 2.8, 0, Math.PI * 2);
+      ctx.arc(cx + 6 + eyeOffset, p.y + 12, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
+      roundRect(ctx, cx - 14, p.y - 24, 28, 13, 4);
+      ctx.fill();
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 9px Fredoka, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(p.index === 0 ? 'P1' : 'P2', cx, p.y - 14);
+
+      ctx.restore();
+    }
+
+    function roundRect(ctx, x, y, width, height, radius) {
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + width - radius, y);
+      ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+      ctx.lineTo(x + width, y + height - radius);
+      ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+      ctx.lineTo(x + radius, y + height);
+      ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
+    }
+
+    function gameLoop() {
+      if (!GAME.running) return;
+      updatePhysics();
+      renderGame();
+      GAME.animId = requestAnimationFrame(gameLoop);
+    }
+
+    function resizeCanvas() {
+      const wrapper = document.getElementById('canvas-wrapper');
+      const canvas = document.getElementById('gameCanvas');
+      if (!wrapper || !canvas) return;
+      canvas.width = wrapper.clientWidth;
+      canvas.height = wrapper.clientHeight;
+      if (GAME.running) renderGame();
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
+    window.addEventListener('keydown', (e) => {
+      GAME.keys[e.code] = true;
+      if (e.code === 'Tab' && GAME.running && STATE.mode === 'solo') {
+        e.preventDefault();
+        switchActiveSoloChar();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      GAME.keys[e.code] = false;
+    });
+
+    function bindHoldButton(elId, propName) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      const start = (e) => {
+        e.preventDefault();
+        AudioEngine.init();
+        GAME.touch[propName] = true;
+      };
+      const end = (e) => {
+        e.preventDefault();
+        GAME.touch[propName] = false;
+      };
+      el.addEventListener('touchstart', start, { passive: false });
+      el.addEventListener('touchend', end, { passive: false });
+      el.addEventListener('touchcancel', end, { passive: false });
+      el.addEventListener('mousedown', start);
+      el.addEventListener('mouseup', end);
+      el.addEventListener('mouseleave', end);
+    }
+
+    bindHoldButton('touch-left', 'left');
+    bindHoldButton('touch-right', 'right');
+    bindHoldButton('touch-jump', 'jump');
+    bindHoldButton('touch-pull', 'pull');
+
+    let swipeStartX = 0;
+    let swipeStartY = 0;
+    const canvasEl = document.getElementById('gameCanvas');
+    canvasEl.addEventListener('touchstart', (e) => {
+      if (e.touches.length > 0) {
+        swipeStartX = e.touches[0].clientX;
+        swipeStartY = e.touches[0].clientY;
+      }
+    }, { passive: true });
+
+    canvasEl.addEventListener('touchmove', (e) => {
+      if (e.touches.length > 0) {
+        const dx = e.touches[0].clientX - swipeStartX;
+        const dy = e.touches[0].clientY - swipeStartY;
+        GAME.touch.left = dx < -22;
+        GAME.touch.right = dx > 22;
+        if (dy < -35) {
+          GAME.touch.jump = true;
+        }
+      }
+    }, { passive: true });
+
+    canvasEl.addEventListener('touchend', () => {
+      GAME.touch.left = false;
+      GAME.touch.right = false;
+      GAME.touch.jump = false;
+    });
+
+    window.onload = function () {
+      initDefaultPlayerName();
+      resizeCanvas();
+    };
+  </script>
 </body>
 </html>
