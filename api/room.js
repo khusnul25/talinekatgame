@@ -1,4 +1,4 @@
-import { kv } from '@vercel/kv';
+import { getDb } from '../lib/mongodb.js';
 
 function generateRoomCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -10,129 +10,131 @@ function generateRoomCode() {
 }
 
 export default async function handler(req, res) {
-  const { method } = req;
-
   try {
-    if (method === 'GET') {
-      const { code } = req.query;
-      if (!code) return res.status(400).json({ error: 'Kode room wajib diisi' });
+    const db = await getDb();
+    const roomsCol = db.collection('rooms');
 
-      const room = await kv.get(`room:${code.toUpperCase()}`);
-      if (!room) return res.status(404).json({ error: 'Room tidak ditemukan atau sudah berakhir' });
+    await roomsCol.createIndex({ updatedAt: 1 }, { expireAfterSeconds: 7200 });
 
-      return res.status(200).json({ room });
+    if (req.method === 'GET') {
+      const code = (req.query.code || '').toUpperCase().trim();
+      if (!code) return res.status(400).json({ ok: false, error: 'Kode room wajib diisi' });
+
+      const room = await roomsCol.findOne({ code });
+      if (!room) return res.status(404).json({ ok: false, error: 'Room tidak ditemukan!' });
+
+      return res.status(200).json({ ok: true, room });
     }
 
-    if (method === 'POST') {
-      const { action, code, playerId, playerName, character, state } = req.body;
+    if (req.method === 'POST') {
+      const { action, roomCode, player, charId, stage, stateSync } = req.body || {};
+      const code = (roomCode || '').toUpperCase().trim();
 
       if (action === 'create') {
-        const roomCode = generateRoomCode();
-        const newRoom = {
-          code: roomCode,
-          hostId: playerId,
-          status: 'lobby',
-          stage: 1,
-          players: [
-            {
-              id: playerId,
-              name: playerName,
-              character: character || 'cat',
-              x: 80,
-              y: 250,
-              vx: 0,
-              vy: 0
-            }
-          ]
+        const newCode = generateRoomCode();
+        const roomData = {
+          code: newCode,
+          hostId: player.id,
+          players: [{ id: player.id, name: player.name, charId: 'cat', isHost: true }],
+          started: false,
+          stage: stage || 1,
+          positions: {},
+          updatedAt: new Date()
         };
-
-        await kv.set(`room:${roomCode}`, newRoom, { ex: 7200 });
-        return res.status(200).json({ room: newRoom });
+        await roomsCol.insertOne(roomData);
+        return res.status(200).json({ ok: true, room: roomData });
       }
 
       if (action === 'join') {
-        const cleanCode = (code || '').toUpperCase().trim();
-        const room = await kv.get(`room:${cleanCode}`);
-        if (!room) return res.status(404).json({ error: 'Kode room tidak valid!' });
+        const room = await roomsCol.findOne({ code });
+        if (!room) return res.status(404).json({ ok: false, error: 'Room tidak ditemukan!' });
 
-        const existingIndex = room.players.findIndex((p) => p.id === playerId);
-        if (existingIndex === -1) {
+        const alreadyIn = room.players.some((p) => p.id === player.id);
+        if (!alreadyIn) {
           if (room.players.length >= 2) {
-            return res.status(403).json({ error: 'Room sudah penuh (maksimal 2 pemain)!' });
+            return res.status(403).json({ ok: false, error: 'Room sudah penuh (maksimal 2 pemain)!' });
           }
 
-          const takenChar = room.players[0]?.character;
-          const defaultChars = ['cat', 'dog', 'frog', 'panda', 'fox', 'penguin'];
-          const availableChar = defaultChars.find((c) => c !== takenChar) || 'dog';
+          const takenCharIds = room.players.map((p) => p.charId);
+          const allChars = ['cat', 'shiba', 'frog', 'panda', 'fox', 'penguin'];
+          const freeChar = allChars.find((c) => !takenCharIds.includes(c)) || 'shiba';
 
           room.players.push({
-            id: playerId,
-            name: playerName,
-            character: availableChar,
-            x: 130,
-            y: 250,
-            vx: 0,
-            vy: 0
+            id: player.id,
+            name: player.name,
+            charId: freeChar,
+            isHost: false
+          });
+
+          await roomsCol.updateOne(
+            { code },
+            { $set: { players: room.players, updatedAt: new Date() } }
+          );
+        }
+
+        return res.status(200).json({ ok: true, room });
+      }
+
+      if (action === 'select_char') {
+        const room = await roomsCol.findOne({ code });
+        if (!room) return res.status(404).json({ ok: false, error: 'Room tidak ditemukan' });
+
+        const teammate = room.players.find((p) => p.id !== player.id);
+        if (teammate && teammate.charId === charId) {
+          return res.status(409).json({
+            ok: false,
+            error: `Karakter ini sudah dipilih oleh ${teammate.name}! Tidak boleh sama.`
           });
         }
 
-        await kv.set(`room:${cleanCode}`, room, { ex: 7200 });
-        return res.status(200).json({ room });
-      }
+        room.players = room.players.map((p) =>
+          p.id === player.id ? { ...p, charId } : p
+        );
 
-      if (action === 'select_character') {
-        const room = await kv.get(`room:${code}`);
-        if (!room) return res.status(404).json({ error: 'Room tidak ditemukan' });
+        await roomsCol.updateOne(
+          { code },
+          { $set: { players: room.players, updatedAt: new Date() } }
+        );
 
-        const teammate = room.players.find((p) => p.id !== playerId);
-        if (teammate && teammate.character === character) {
-          return res.status(409).json({ error: 'Karakter ini sudah dipakai teman setimmu!' });
-        }
-
-        const me = room.players.find((p) => p.id === playerId);
-        if (me) me.character = character;
-
-        await kv.set(`room:${code}`, room, { ex: 7200 });
-        return res.status(200).json({ room });
+        return res.status(200).json({ ok: true, room });
       }
 
       if (action === 'start') {
-        const room = await kv.get(`room:${code}`);
-        if (!room) return res.status(404).json({ error: 'Room tidak ditemukan' });
-        if (room.hostId !== playerId) {
-          return res.status(403).json({ error: 'Hanya pembuat room yang bisa menekan Start!' });
-        }
-        if (room.players.length < 2) {
-          return res.status(400).json({ error: 'Tunggu 1 pemain lagi masuk ke room!' });
+        const room = await roomsCol.findOne({ code });
+        if (!room) return res.status(404).json({ ok: false, error: 'Room tidak ditemukan' });
+        if (room.hostId !== player.id) {
+          return res.status(403).json({ ok: false, error: 'Hanya Host pembuat room yang bisa memulai!' });
         }
 
-        room.status = 'playing';
-        await kv.set(`room:${code}`, room, { ex: 7200 });
-        return res.status(200).json({ room });
+        await roomsCol.updateOne(
+          { code },
+          { $set: { started: true, stage: stage || room.stage || 1, updatedAt: new Date() } }
+        );
+
+        const updatedRoom = await roomsCol.findOne({ code });
+        return res.status(200).json({ ok: true, room: updatedRoom });
       }
 
       if (action === 'sync') {
-        const room = await kv.get(`room:${code}`);
-        if (!room) return res.status(404).json({ error: 'Room tidak ditemukan' });
+        const room = await roomsCol.findOne({ code });
+        if (!room) return res.status(404).json({ ok: false });
 
-        const me = room.players.find((p) => p.id === playerId);
-        if (me && state) {
-          me.x = state.x;
-          me.y = state.y;
-          me.vx = state.vx;
-          me.vy = state.vy;
-        }
-        if (state?.stage && state.stage > room.stage) {
-          room.stage = state.stage;
+        const updateFields = { updatedAt: new Date() };
+        if (stateSync) {
+          updateFields[`positions.${player.id}`] = stateSync;
+          if (stateSync.stage && stateSync.stage > (room.stage || 1)) {
+            updateFields.stage = stateSync.stage;
+          }
         }
 
-        await kv.set(`room:${code}`, room, { ex: 7200 });
-        return res.status(200).json({ room });
+        await roomsCol.updateOne({ code }, { $set: updateFields });
+        const latest = await roomsCol.findOne({ code });
+        return res.status(200).json({ ok: true, room: latest });
       }
     }
 
-    return res.status(405).json({ error: 'Method tidak didukung' });
+    return res.status(400).json({ ok: false, error: 'Invalid request' });
   } catch (err) {
-    return res.status(500).json({ error: 'Server error', detail: err.message });
+    return res.status(500).json({ ok: false, error: 'Server error', detail: err.message });
   }
 }

@@ -1,58 +1,70 @@
-import { kv } from '@vercel/kv';
-
-const ADJECTIVES = ['Nekat', 'Lincah', 'Kocak', 'Santuy', 'Kilat', 'Panik', 'Gesit', 'Ajaib'];
-const ANIMALS = ['Kucing', 'Rubah', 'Panda', 'Katak', 'Penguin', 'Shiba', 'Tupai', 'Beruang'];
-
-function generateRandomName() {
-  const adj = ADJECTIVES[Math.floor(Math.random() * ADJECTIVES.length)];
-  const ani = ANIMALS[Math.floor(Math.random() * ANIMALS.length)];
-  const num = Math.floor(100 + Math.random() * 900);
-  return `${ani}${adj}${num}`;
-}
+import { getDb } from '../lib/mongodb.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method tidak diizinkan' });
+    return res.status(405).json({ ok: false, error: 'Method tidak diizinkan' });
   }
 
-  const { action, playerId, newName, oldName } = req.body;
-
   try {
+    const db = await getDb();
+    const playersCol = db.collection('players');
+
+    await playersCol.createIndex({ updatedAt: 1 }, { expireAfterSeconds: 86400 });
+    await playersCol.createIndex({ lowerName: 1 }, { unique: true });
+
+    const { action, playerId, newName } = req.body || {};
+
     if (action === 'init') {
-      let generated = generateRandomName();
-      while (await kv.get(`username:${generated.toLowerCase()}`)) {
-        generated = generateRandomName();
+      const prefixes = ['KucingOren', 'ShibaNekat', 'KatakSalto', 'PandaGuling', 'RubahLicin', 'PenguinGas'];
+      for (let i = 0; i < 15; i++) {
+        const p = prefixes[Math.floor(Math.random() * prefixes.length)];
+        const num = Math.floor(100 + Math.random() * 899);
+        const candidate = `${p}_${num}`;
+        const lowerName = candidate.toLowerCase();
+
+        const exists = await playersCol.findOne({ lowerName });
+        if (!exists) {
+          await playersCol.updateOne(
+            { playerId },
+            { $set: { playerId, name: candidate, lowerName, updatedAt: new Date() } },
+            { upsert: true }
+          );
+          return res.status(200).json({ ok: true, name: candidate });
+        }
       }
-      await kv.set(`username:${generated.toLowerCase()}`, playerId, { ex: 86400 });
-      return res.status(200).json({ name: generated });
+      return res.status(200).json({ ok: true, name: `Pemain_${Math.floor(1000 + Math.random() * 9000)}` });
     }
 
     if (action === 'update') {
-      const cleanName = (newName || '').trim();
-      if (cleanName.length < 3 || cleanName.length > 16) {
-        return res.status(400).json({ error: 'Nama harus 3 - 16 karakter.' });
+      const clean = (newName || '').trim();
+      if (clean.length < 3 || clean.length > 16) {
+        return res.status(400).json({ ok: false, error: 'Nama minimal 3 dan maksimal 16 karakter!' });
       }
 
-      const key = `username:${cleanName.toLowerCase()}`;
-      const existingOwner = await kv.get(key);
+      const lowerName = clean.toLowerCase();
+      const existing = await playersCol.findOne({ lowerName });
 
-      if (existingOwner && existingOwner !== playerId) {
-        return res.status(409).json({ error: 'Nama sudah dipakai pemain lain! Pilih nama lain.' });
+      if (existing && existing.playerId !== playerId) {
+        return res.status(409).json({
+          ok: false,
+          error: `Nama "${clean}" sudah dipakai pemain lain! Pilih nama lain.`
+        });
       }
 
-      if (oldName && oldName.toLowerCase() !== cleanName.toLowerCase()) {
-        const oldOwner = await kv.get(`username:${oldName.toLowerCase()}`);
-        if (oldOwner === playerId) {
-          await kv.del(`username:${oldName.toLowerCase()}`);
-        }
-      }
+      await playersCol.updateOne(
+        { playerId },
+        { $set: { playerId, name: clean, lowerName, updatedAt: new Date() } },
+        { upsert: true }
+      );
 
-      await kv.set(key, playerId, { ex: 86400 });
-      return res.status(200).json({ name: cleanName });
+      return res.status(200).json({ ok: true, name: clean });
     }
 
-    return res.status(400).json({ error: 'Action tidak dikenal' });
+    return res.status(400).json({ ok: false, error: 'Action tidak valid' });
   } catch (err) {
-    return res.status(500).json({ error: 'Gagal terhubung ke Vercel KV', detail: err.message });
+    if (err.code === 11000) {
+      return res.status(409).json({ ok: false, error: 'Nama sudah dipakai pemain lain!' });
+    }
+    return res.status(500).json({ ok: false, error: 'Database MongoDB error', detail: err.message });
   }
 }
