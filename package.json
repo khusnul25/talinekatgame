@@ -1,0 +1,8 @@
+{
+  "name": "tali-nekat-100-stage",
+  "version": "1.0.0",
+  "description": "Game Co-op 2 Pemain Terikat Tali dengan Vercel KV",
+  "dependencies": {
+    "@vercel/kv": "^3.0.0"
+  }
+}
