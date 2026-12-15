@@ -1,7 +1,7 @@
 {
   "name": "tali-nekat-100-stage",
-  "version": "1.0.0",
-  "description": "Tali Nekat: 100 Stage Co-op Troll Platformer dengan MongoDB Vercel",
+  "version": "2.0.0",
+  "description": "Tali Nekat: 100 Stage Co-op Troll Platformer dengan MongoDB Vercel (Full Fix)",
   "dependencies": {
     "mongodb": "^6.12.0"
   }
