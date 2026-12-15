@@ -70,8 +70,12 @@
 </head>
 <body class="h-screen w-screen overflow-hidden flex flex-col bg-slate-950">
 
+  <!-- TOAST NOTIFICATION / MESSAGE BOX -->
   <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none w-11/12 max-w-md"></div>
 
+  <!-- =========================================================
+       SCREEN 1: MAIN MENU
+       ========================================================= -->
   <div id="screen-menu" class="relative flex-1 flex flex-col items-center justify-center p-4 bg-gradient-to-b from-indigo-950 via-slate-900 to-slate-950 overflow-y-auto">
     <div class="absolute inset-0 overflow-hidden pointer-events-none opacity-25">
       <div class="absolute top-10 left-10 w-36 h-36 rounded-full bg-amber-500 blur-3xl"></div>
@@ -79,12 +83,14 @@
       <div class="absolute top-1/2 left-1/3 w-40 h-40 rounded-full bg-emerald-500 blur-3xl"></div>
     </div>
 
+    <!-- Top Player Badge & DB Status -->
     <div class="absolute top-4 right-4 z-10 flex items-center gap-2 bg-slate-800/90 border border-slate-700 px-3.5 py-2 rounded-2xl shadow-lg">
       <span id="db-status-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" title="MongoDB Connected"></span>
       <span class="text-xs text-slate-400">Pemain:</span>
       <span id="badge-player-name" class="text-sm font-bold text-amber-300">Memuat...</span>
     </div>
 
+    <!-- Title Banner -->
     <div class="relative z-10 text-center max-w-xl mx-auto mb-8 animate-float">
       <div class="inline-flex items-center gap-2 bg-rose-500/20 border border-rose-400/40 text-rose-300 text-xs font-bold px-3 py-1 rounded-full mb-3 tracking-wider uppercase">
         <span>🪢</span> 2-Player Co-op Troll Platformer
@@ -98,6 +104,7 @@
       </p>
     </div>
 
+    <!-- Main Action Buttons -->
     <div class="relative z-10 w-full max-w-xs flex flex-col gap-3.5">
       <button onclick="openModeSelect()" class="btn-game w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-extrabold text-xl tracking-wide flex items-center justify-center gap-3">
         <span>▶</span> START GAME
@@ -117,6 +124,9 @@
     </div>
   </div>
 
+  <!-- =========================================================
+       SCREEN 2: MODE SELECT (MAIN SENDIRI vs BUAT ROOM)
+       ========================================================= -->
   <div id="screen-mode" class="hidden flex-1 flex flex-col items-center justify-center p-4 bg-gradient-to-b from-slate-900 to-slate-950 overflow-y-auto">
     <div class="w-full max-w-lg bg-slate-900/95 border border-slate-700/80 rounded-3xl p-6 shadow-2xl">
       <div class="flex items-center justify-between mb-6">
@@ -157,6 +167,9 @@
     </div>
   </div>
 
+  <!-- =========================================================
+       SCREEN 3: CREATE ROOM / JOIN ROOM CHOICE
+       ========================================================= -->
   <div id="screen-room-choice" class="hidden flex-1 flex flex-col items-center justify-center p-4 bg-gradient-to-b from-slate-900 to-slate-950 overflow-y-auto">
     <div class="w-full max-w-md bg-slate-900 border border-slate-700 rounded-3xl p-6 shadow-2xl">
       <div class="flex items-center justify-between mb-6">
@@ -195,6 +208,9 @@
     </div>
   </div>
 
+  <!-- =========================================================
+       SCREEN 4: ROOM LOBBY & UNIQUE ANIMAL CHARACTER SELECT
+       ========================================================= -->
   <div id="screen-lobby" class="hidden flex-1 flex flex-col items-center justify-center p-3 sm:p-5 bg-gradient-to-b from-slate-900 to-slate-950 overflow-y-auto">
     <div class="w-full max-w-2xl bg-slate-900 border border-slate-700 rounded-3xl p-4 sm:p-6 shadow-2xl my-auto">
       <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-800">
@@ -256,6 +272,9 @@
     </div>
   </div>
 
+  <!-- =========================================================
+       SCREEN 5: SETTINGS MODAL (PENGATURAN)
+       ========================================================= -->
   <div id="screen-settings" class="hidden fixed inset-0 z-40 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="w-full max-w-md bg-slate-900 border border-slate-700 rounded-3xl p-6 shadow-2xl">
       <div class="flex items-center justify-between mb-5">
@@ -303,6 +322,9 @@
     </div>
   </div>
 
+  <!-- =========================================================
+       SCREEN 6: CREDIT MODAL
+       ========================================================= -->
   <div id="screen-credit" class="hidden fixed inset-0 z-40 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="w-full max-w-md bg-slate-900 border border-slate-700 rounded-3xl p-6 shadow-2xl text-center">
       <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-amber-400 to-rose-500 flex items-center justify-center text-3xl mb-3 shadow-lg">
@@ -324,11 +346,15 @@
     </div>
   </div>
 
+  <!-- =========================================================
+       SCREEN 7: ACTIVE GAMEPLAY CANVAS + HUD + MOBILE CONTROLS
+       ========================================================= -->
   <div id="screen-game" class="hidden fixed inset-0 z-30 flex flex-col bg-slate-950">
+    <!-- Top HUD Bar -->
     <div class="flex items-center justify-between px-3 py-2 bg-slate-900/95 border-b border-slate-800 z-20">
       <div class="flex items-center gap-2 sm:gap-3">
-        <button onclick="exitToMenuFromGame()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300">
-          ☰ Menu
+        <button onclick="requestPauseGame()" class="px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-500/40 hover:bg-amber-500/30 text-xs font-bold text-amber-300">
+          ⏸ Pause
         </button>
         <div class="bg-slate-950 border border-amber-500/40 px-3 py-1 rounded-xl flex items-center gap-2">
           <span class="text-xs text-slate-400">STAGE</span>
@@ -346,22 +372,22 @@
       </div>
 
       <div class="flex items-center gap-2">
-        <button onclick="restartCurrentStage()" title="Ulang Stage Ini" class="px-2.5 py-1.5 rounded-xl bg-rose-600/30 border border-rose-500/50 hover:bg-rose-600/50 text-xs font-bold text-rose-200">
-          ↻ Ulang
-        </button>
         <button onclick="toggleMuteQuick()" id="btn-hud-mute" class="px-2.5 py-1.5 rounded-xl bg-slate-800 text-xs font-bold text-slate-200">
           🔊
         </button>
       </div>
     </div>
 
+    <!-- Canvas Container -->
     <div id="canvas-wrapper" class="relative flex-1 w-full overflow-hidden bg-slate-900">
       <canvas id="gameCanvas"></canvas>
 
+      <!-- Floating Troll Hint Banner -->
       <div id="troll-banner" class="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 bg-slate-950/80 border border-slate-700 px-3.5 py-1 rounded-full text-xs font-bold text-amber-200 shadow-lg transition-opacity duration-300">
         Hati-hati lantai rapuh & langit runtuh!
       </div>
 
+      <!-- GAME OVER / STAGE CLEAR OVERLAY -->
       <div id="game-overlay" class="hidden absolute inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-30">
         <div class="w-full max-w-sm bg-slate-900 border-2 border-slate-700 rounded-3xl p-6 text-center shadow-2xl">
           <div id="overlay-emoji" class="text-5xl mb-2">💀</div>
@@ -374,13 +400,33 @@
               Coba Lagi (Setpoint)
             </button>
             <button onclick="exitToMenuFromGame()" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300">
-              Kembali ke Menu Utama
+              🚪 Keluar ke Menu Utama
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PAUSE OVERLAY (Bisa Kembali ke Permainan) -->
+      <div id="pause-overlay" class="hidden absolute inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-30">
+        <div class="w-full max-w-sm bg-slate-900 border-2 border-amber-500/50 rounded-3xl p-6 text-center shadow-2xl">
+          <div class="text-5xl mb-2">⏸️</div>
+          <h2 class="text-2xl font-extrabold text-amber-300">PERMAINAN DIJEDA</h2>
+          <p id="pause-desc" class="text-xs sm:text-sm text-slate-300 mt-2">
+            Permainan dijeda untuk kedua pemain.
+          </p>
+          <div class="mt-5 flex flex-col gap-2.5">
+            <button onclick="requestResumeGame()" class="btn-game w-full py-3.5 rounded-2xl bg-emerald-500 text-slate-950 font-extrabold text-base">
+              ▶ Lanjutkan Permainan
+            </button>
+            <button onclick="exitToMenuFromGame()" class="w-full py-2.5 rounded-xl bg-rose-950/80 border border-rose-500/40 hover:bg-rose-900/60 text-xs font-bold text-rose-300">
+              🚪 Keluar dari Game
             </button>
           </div>
         </div>
       </div>
     </div>
 
+    <!-- Responsive Touch / Gesture Controls (Mobile & Tablet & Mouse Click) -->
     <div id="mobile-controls" class="bg-slate-900/95 border-t border-slate-800 px-3 py-2.5 flex items-center justify-between gap-2 z-20">
       <div class="flex items-center gap-2">
         <button id="touch-left" class="w-14 h-12 sm:w-16 sm:h-12 rounded-2xl bg-slate-800 active:bg-amber-500 active:text-slate-950 border border-slate-600 flex items-center justify-center text-xl font-extrabold shadow">
@@ -396,7 +442,7 @@
           🔄 Ganti Hewan (<span id="active-char-label">P1</span>)
         </button>
         <span class="text-[10px] text-slate-400 mt-0.5 hidden sm:block">
-          PC: A/D + W (P1) & ◀/▶ + ▲ (P2) | Tab: Ganti
+          PC: A/D + W (P1) & ◀/▶ + ▲ (P2) | Esc: Pause
         </span>
       </div>
 
@@ -412,6 +458,9 @@
     </div>
   </div>
 
+  <!-- =========================================================
+       GAME ENGINE & MONGODB API SYNC SCRIPT
+       ========================================================= -->
   <script>
     const ANIMAL_CHARACTERS = [
       {
@@ -531,38 +580,45 @@
       volume: 0.7,
       muted: false,
       init() {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
         if (!this.ctx) {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (AudioCtx) this.ctx = new AudioCtx();
+          this.ctx = new AudioCtx();
         }
-        if (this.ctx && this.ctx.state === 'suspended') {
-          this.ctx.resume();
+        if (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') {
+          this.ctx.resume().catch(() => {});
         }
       },
       playTone(freq, type, duration, slideFreq = null) {
         if (this.muted || this.volume <= 0) return;
         this.init();
         if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
         osc.type = type;
-        osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+        osc.frequency.setValueAtTime(freq, now);
         if (slideFreq) {
-          osc.frequency.exponentialRampToValueAtTime(slideFreq, this.ctx.currentTime + duration);
+          osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideFreq), now + duration);
         }
-        gain.gain.setValueAtTime(this.volume * 0.25, this.ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+
+        const peakGain = Math.max(0.05, this.volume * 0.35);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(peakGain, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
         osc.connect(gain);
         gain.connect(this.ctx.destination);
-        osc.start();
-        osc.stop(this.ctx.currentTime + duration);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
       },
-      jump() { this.playTone(320, 'sine', 0.18, 620); },
-      trap() { this.playTone(180, 'sawtooth', 0.22, 85); },
+      jump() { this.playTone(340, 'triangle', 0.18, 660); },
+      trap() { this.playTone(190, 'sawtooth', 0.24, 80); },
       pull() { this.playTone(440, 'triangle', 0.12, 280); },
       die() {
-        this.playTone(300, 'sawtooth', 0.35, 65);
-        setTimeout(() => this.playTone(160, 'square', 0.35, 50), 120);
+        this.playTone(310, 'sawtooth', 0.32, 70);
+        setTimeout(() => this.playTone(160, 'square', 0.32, 55), 130);
       },
       win() {
         this.playTone(523.25, 'triangle', 0.15);
@@ -570,6 +626,10 @@
         setTimeout(() => this.playTone(783.99, 'triangle', 0.28), 220);
       }
     };
+
+    ['pointerdown', 'touchstart', 'keydown'].forEach((evt) => {
+      window.addEventListener(evt, () => AudioEngine.init(), { passive: true });
+    });
 
     const savedId = localStorage.getItem('tali_nekat_pid') || ('usr_' + Math.random().toString(36).substring(2, 9));
     localStorage.setItem('tali_nekat_pid', savedId);
@@ -587,6 +647,9 @@
       lobbyPollTimer: null,
       gameSyncTimer: null
     };
+
+    let isRemotePaused = false;
+    let isWaitingRetry = false;
 
     async function initDefaultPlayerName() {
       try {
@@ -818,8 +881,22 @@
         if (!STATE.roomCode || STATE.mode !== 'multiplayer') return;
         try {
           const res = await fetch(`/api/room?code=${STATE.roomCode}`);
+          if (!res.ok) {
+            forceStopAllLoops();
+            STATE.roomCode = null;
+            showToast('Room ditutup oleh Host!', 'error');
+            showScreen('screen-menu');
+            return;
+          }
           const data = await res.json();
           if (data.ok && data.room) {
+            if (data.room.abortedBy) {
+              forceStopAllLoops();
+              STATE.roomCode = null;
+              showToast(`${data.room.abortedBy} keluar dari lobby!`, 'error');
+              showScreen('screen-menu');
+              return;
+            }
             STATE.players = data.room.players;
             renderLobby();
             if (data.room.started && !STATE.isHost) {
@@ -843,11 +920,53 @@
       showToast(`Kode Room "${STATE.roomCode}" disalin!`, 'success');
     }
 
-    function leaveLobby() {
+    function forceStopAllLoops() {
+      GAME.running = false;
+      GAME.paused = false;
+      isRemotePaused = false;
+      isWaitingRetry = false;
+      clearInterval(STATE.gameSyncTimer);
       clearInterval(STATE.lobbyPollTimer);
+      STATE.gameSyncTimer = null;
+      STATE.lobbyPollTimer = null;
+      if (GAME.animId) {
+        cancelAnimationFrame(GAME.animId);
+        GAME.animId = null;
+      }
+    }
+
+    async function leaveLobby() {
+      const prevCode = STATE.roomCode;
+      forceStopAllLoops();
       STATE.roomCode = null;
       showScreen('screen-mode');
+
+      if (prevCode) {
+        await fetch('/api/room', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'leave',
+            roomCode: prevCode,
+            player: { id: STATE.playerId, name: STATE.playerName }
+          })
+        }).catch(() => {});
+      }
     }
+
+    window.addEventListener('beforeunload', () => {
+      if (STATE.mode === 'multiplayer' && STATE.roomCode) {
+        const blob = new Blob(
+          [JSON.stringify({
+            action: 'leave',
+            roomCode: STATE.roomCode,
+            player: { id: STATE.playerId, name: STATE.playerName }
+          })],
+          { type: 'application/json' }
+        );
+        navigator.sendBeacon('/api/room', blob);
+      }
+    });
 
     function openLobbyUI() {
       showScreen('screen-lobby');
@@ -996,8 +1115,12 @@
       STATE.currentStage = selectedStage;
 
       if (STATE.mode === 'multiplayer' && STATE.roomCode) {
+        if (STATE.players.length < 2) {
+          showToast('Tunggu 1 pemain lagi masuk ke room!', 'warn');
+          return;
+        }
         clearInterval(STATE.lobbyPollTimer);
-        await fetch('/api/room', {
+        const res = await fetch('/api/room', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -1007,6 +1130,11 @@
             stage: selectedStage
           })
         });
+        const data = await res.json();
+        if (!data.ok) {
+          showToast(data.error || 'Gagal memulai game!', 'error');
+          return;
+        }
       }
 
       startGameEngine(selectedStage);
@@ -1201,7 +1329,10 @@
     function startGameEngine(stageNum) {
       showScreen('screen-game');
       document.getElementById('game-overlay').classList.add('hidden');
+      document.getElementById('pause-overlay').classList.add('hidden');
       STATE.currentStage = stageNum;
+      isRemotePaused = false;
+      isWaitingRetry = false;
 
       document.getElementById('hud-stage').textContent = stageNum;
       document.getElementById('hud-setpoint').textContent = `Stage ${STATE.unlockedSetpoint}`;
@@ -1235,15 +1366,56 @@
       gameLoop();
     }
 
+    async function requestPauseGame() {
+      if (!GAME.running) return;
+      GAME.paused = true;
+      document.getElementById('pause-desc').textContent = `${STATE.playerName} menjeda permainan.`;
+      document.getElementById('pause-overlay').classList.remove('hidden');
+
+      if (STATE.mode === 'multiplayer' && STATE.roomCode) {
+        await fetch('/api/room', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'pause',
+            roomCode: STATE.roomCode,
+            pausedBy: STATE.playerName
+          })
+        }).catch(() => {});
+      }
+    }
+
+    async function requestResumeGame() {
+      isRemotePaused = false;
+      document.getElementById('pause-overlay').classList.add('hidden');
+      if (document.getElementById('game-overlay').classList.contains('hidden')) {
+        GAME.paused = false;
+      }
+
+      if (STATE.mode === 'multiplayer' && STATE.roomCode) {
+        await fetch('/api/room', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'pause',
+            roomCode: STATE.roomCode,
+            pausedBy: null
+          })
+        }).catch(() => {});
+      }
+    }
+
     function startMultiplayerSyncLoop() {
       clearInterval(STATE.gameSyncTimer);
       STATE.gameSyncTimer = setInterval(async () => {
-        if (!GAME.running || !STATE.roomCode) return;
+        if (!GAME.running || !STATE.roomCode || !GAME.players || GAME.players.length < 2) return;
+
         const myIdx = STATE.isHost ? 0 : 1;
         const mateIdx = STATE.isHost ? 1 : 0;
         const me = GAME.players[myIdx];
         const mate = GAME.players[mateIdx];
         const mateProfile = STATE.players[mateIdx];
+        if (!me || !mate) return;
 
         try {
           const res = await fetch('/api/room', {
@@ -1252,31 +1424,98 @@
             body: JSON.stringify({
               action: 'sync',
               roomCode: STATE.roomCode,
-              player: { id: STATE.playerId },
+              player: { id: STATE.playerId, name: STATE.playerName },
               stateSync: { x: me.x, y: me.y, vx: me.vx, vy: me.vy, stage: STATE.currentStage }
             })
           });
+
+          if (!res.ok) {
+            forceStopAllLoops();
+            STATE.roomCode = null;
+            showToast('Koneksi room berakhir!', 'error');
+            showScreen('screen-menu');
+            return;
+          }
+
           const data = await res.json();
-          if (data.ok && data.room?.positions && mateProfile) {
-            const remotePos = data.room.positions[mateProfile.id];
+          const room = data.room;
+          if (!room) return;
+
+          if (room.abortedBy) {
+            forceStopAllLoops();
+            STATE.roomCode = null;
+            document.getElementById('pause-overlay').classList.add('hidden');
+            document.getElementById('game-overlay').classList.add('hidden');
+            showToast(`Permainan berakhir: ${room.abortedBy} keluar dari game!`, 'error');
+            showScreen('screen-menu');
+            return;
+          }
+
+          if (room.pausedBy && !room.gameOverReason) {
+            if (!isRemotePaused) {
+              isRemotePaused = true;
+              GAME.paused = true;
+              document.getElementById('pause-desc').textContent = `${room.pausedBy} menjeda permainan. Menunggu dilanjutkan...`;
+              document.getElementById('pause-overlay').classList.remove('hidden');
+            }
+          } else if (!room.pausedBy && isRemotePaused) {
+            isRemotePaused = false;
+            document.getElementById('pause-overlay').classList.add('hidden');
+            if (document.getElementById('game-overlay').classList.contains('hidden')) {
+              GAME.paused = false;
+            }
+          }
+
+          if (room.gameOverReason) {
+            if (document.getElementById('game-overlay').classList.contains('hidden')) {
+              showGameOverUI(room.gameOverReason);
+            }
+            const readyCount = (room.retryReady || []).length;
+            const btn = document.getElementById('overlay-btn-primary');
+            if (isWaitingRetry) {
+              btn.disabled = true;
+              btn.textContent = `⏳ Menunggu teman siap... (${readyCount}/2)`;
+            } else if (readyCount > 0) {
+              btn.textContent = `↻ Teman sudah siap! Klik Mulai Ulang (${readyCount}/2)`;
+            }
+          } else if (isWaitingRetry && !room.gameOverReason) {
+            isWaitingRetry = false;
+            startGameEngine(STATE.unlockedSetpoint);
+            return;
+          }
+
+          if (room.positions && mateProfile && !GAME.paused) {
+            const remotePos = room.positions[mateProfile.id];
             if (remotePos) {
               mate.x += (remotePos.x - mate.x) * 0.45;
               mate.y += (remotePos.y - mate.y) * 0.45;
             }
           }
         } catch {}
-      }, 140);
+      }, 150);
     }
 
-    function restartCurrentStage() {
-      startGameEngine(STATE.currentStage);
-    }
+    async function exitToMenuFromGame() {
+      const prevCode = STATE.roomCode;
+      const prevMode = STATE.mode;
+      forceStopAllLoops();
+      STATE.roomCode = null;
 
-    function exitToMenuFromGame() {
-      GAME.running = false;
-      clearInterval(STATE.gameSyncTimer);
-      if (GAME.animId) cancelAnimationFrame(GAME.animId);
+      document.getElementById('pause-overlay').classList.add('hidden');
+      document.getElementById('game-overlay').classList.add('hidden');
       showScreen('screen-menu');
+
+      if (prevMode === 'multiplayer' && prevCode) {
+        await fetch('/api/room', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'leave',
+            roomCode: prevCode,
+            player: { id: STATE.playerId, name: STATE.playerName }
+          })
+        }).catch(() => {});
+      }
     }
 
     function switchActiveSoloChar() {
@@ -1286,21 +1525,43 @@
       AudioEngine.playTone(460, 'sine', 0.08);
     }
 
-    function triggerGameOver(reason) {
-      if (GAME.paused) return;
+    function showGameOverUI(reason) {
       GAME.paused = true;
+      isWaitingRetry = false;
       AudioEngine.die();
 
+      document.getElementById('pause-overlay').classList.add('hidden');
       document.getElementById('overlay-emoji').textContent = '💀';
       document.getElementById('overlay-title').textContent = 'GAME OVER!';
       document.getElementById('overlay-title').className = 'text-2xl font-extrabold text-rose-400';
       document.getElementById('overlay-desc').textContent = `${reason} Mengulang dari Setpoint Stage ${STATE.unlockedSetpoint}.`;
+
       const btn = document.getElementById('overlay-btn-primary');
-      btn.textContent = `↻ Ulang dari Setpoint (Stage ${STATE.unlockedSetpoint})`;
+      btn.disabled = false;
+      btn.textContent = STATE.mode === 'multiplayer'
+        ? `↻ Siap Mulai Ulang Bersama (0/2)`
+        : `↻ Ulang dari Setpoint (Stage ${STATE.unlockedSetpoint})`;
       btn.className = 'btn-game w-full py-3.5 rounded-2xl bg-amber-500 text-slate-950 font-extrabold text-base';
       btn.dataset.action = 'retry_setpoint';
 
       document.getElementById('game-overlay').classList.remove('hidden');
+    }
+
+    function triggerGameOver(reason) {
+      if (GAME.paused || !GAME.running) return;
+      showGameOverUI(reason);
+
+      if (STATE.mode === 'multiplayer' && STATE.roomCode) {
+        fetch('/api/room', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'gameover',
+            roomCode: STATE.roomCode,
+            reason
+          })
+        }).catch(() => {});
+      }
     }
 
     function triggerStageClear() {
@@ -1319,12 +1580,14 @@
         }).catch(() => {});
       }
 
+      const btn = document.getElementById('overlay-btn-primary');
+      btn.disabled = false;
+
       if (STATE.currentStage >= 100) {
         document.getElementById('overlay-emoji').textContent = '👑';
         document.getElementById('overlay-title').textContent = 'TAMAT 100 STAGE!';
         document.getElementById('overlay-title').className = 'text-2xl font-extrabold text-amber-300';
         document.getElementById('overlay-desc').textContent = 'Luar biasa! Kalian menaklukkan 100 stage Tali Nekat tanpa memutus tali persahabatan!';
-        const btn = document.getElementById('overlay-btn-primary');
         btn.textContent = 'Main Ulang dari Stage 1';
         btn.dataset.action = 'restart_1';
       } else {
@@ -1332,7 +1595,6 @@
         document.getElementById('overlay-title').textContent = `STAGE ${STATE.currentStage} SELESAI!`;
         document.getElementById('overlay-title').className = 'text-2xl font-extrabold text-emerald-400';
         document.getElementById('overlay-desc').textContent = `Setpoint diperbarui ke Stage ${nextStage}! Siap menghadapi jebakan berikutnya?`;
-        const btn = document.getElementById('overlay-btn-primary');
         btn.textContent = `Lanjut ke Stage ${nextStage} →`;
         btn.className = 'btn-game w-full py-3.5 rounded-2xl bg-emerald-500 text-slate-950 font-extrabold text-base';
         btn.dataset.action = 'next_stage';
@@ -1341,9 +1603,35 @@
       document.getElementById('game-overlay').classList.remove('hidden');
     }
 
-    function handleOverlayPrimaryAction() {
-      const action = document.getElementById('overlay-btn-primary').dataset.action;
+    async function handleOverlayPrimaryAction() {
+      const btn = document.getElementById('overlay-btn-primary');
+      const action = btn.dataset.action;
+
       if (action === 'retry_setpoint') {
+        if (STATE.mode === 'multiplayer' && STATE.roomCode) {
+          isWaitingRetry = true;
+          btn.disabled = true;
+          btn.textContent = '⏳ Menunggu teman siap... (1/2)';
+
+          const res = await fetch('/api/room', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'retry_ready',
+              roomCode: STATE.roomCode,
+              player: { id: STATE.playerId }
+            })
+          }).catch(() => null);
+
+          if (res && res.ok) {
+            const data = await res.json();
+            if (data.room && !data.room.gameOverReason) {
+              isWaitingRetry = false;
+              startGameEngine(STATE.unlockedSetpoint);
+            }
+          }
+          return;
+        }
         startGameEngine(STATE.unlockedSetpoint);
       } else if (action === 'next_stage') {
         startGameEngine(Math.min(100, STATE.currentStage + 1));
@@ -1353,7 +1641,7 @@
     }
 
     function updatePhysics() {
-      if (!GAME.running || GAME.paused || !GAME.stageData) return;
+      if (!GAME.running || GAME.paused || !GAME.stageData || GAME.players.length < 2) return;
 
       const p1 = GAME.players[0];
       const p2 = GAME.players[1];
@@ -1626,7 +1914,9 @@
     }
 
     function renderGame() {
+      if (!GAME.running || !GAME.stageData || GAME.players.length < 2) return;
       const canvas = document.getElementById('gameCanvas');
+      if (!canvas) return;
       const ctx = canvas.getContext('2d');
       const w = canvas.width;
       const h = canvas.height;
@@ -1642,8 +1932,6 @@
       for (let gx = -((GAME.cameraX * 0.3) % 120); gx < w; gx += 120) {
         ctx.fillRect(gx, 0, 2, h);
       }
-
-      if (!GAME.stageData) return;
 
       ctx.save();
       ctx.translate(-GAME.cameraX, 0);
@@ -1815,6 +2103,13 @@
       if (e.code === 'Tab' && GAME.running && STATE.mode === 'solo') {
         e.preventDefault();
         switchActiveSoloChar();
+      }
+      if (e.code === 'Escape' && GAME.running) {
+        if (!document.getElementById('pause-overlay').classList.contains('hidden')) {
+          requestResumeGame();
+        } else if (document.getElementById('game-overlay').classList.contains('hidden')) {
+          requestPauseGame();
+        }
       }
     });
 
