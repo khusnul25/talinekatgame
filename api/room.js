@@ -21,15 +21,16 @@ export default async function handler(req, res) {
       if (!code) return res.status(400).json({ ok: false, error: 'Kode room wajib diisi' });
 
       const room = await roomsCol.findOne({ code });
-      if (!room) return res.status(404).json({ ok: false, error: 'Room tidak ditemukan!' });
+      if (!room) return res.status(404).json({ ok: false, error: 'Room tidak ditemukan atau sudah berakhir!' });
 
       return res.status(200).json({ ok: true, room });
     }
 
     if (req.method === 'POST') {
-      const { action, roomCode, player, charId, stage, stateSync } = req.body || {};
+      const { action, roomCode, player, charId, stage, stateSync, pausedBy } = req.body || {};
       const code = (roomCode || '').toUpperCase().trim();
 
+      // 1. CREATE ROOM
       if (action === 'create') {
         const newCode = generateRoomCode();
         const roomData = {
@@ -37,17 +38,25 @@ export default async function handler(req, res) {
           hostId: player.id,
           players: [{ id: player.id, name: player.name, charId: 'cat', isHost: true }],
           started: false,
+          abortedBy: null,
+          pausedBy: null,
+          retryReady: [],
+          gameOverReason: null,
           stage: stage || 1,
           positions: {},
+          heartbeats: { [player.id]: Date.now() },
           updatedAt: new Date()
         };
         await roomsCol.insertOne(roomData);
         return res.status(200).json({ ok: true, room: roomData });
       }
 
+      // 2. JOIN ROOM
       if (action === 'join') {
         const room = await roomsCol.findOne({ code });
-        if (!room) return res.status(404).json({ ok: false, error: 'Room tidak ditemukan!' });
+        if (!room || room.abortedBy) {
+          return res.status(404).json({ ok: false, error: 'Room tidak ditemukan atau sudah ditutup!' });
+        }
 
         const alreadyIn = room.players.some((p) => p.id === player.id);
         if (!alreadyIn) {
@@ -68,13 +77,21 @@ export default async function handler(req, res) {
 
           await roomsCol.updateOne(
             { code },
-            { $set: { players: room.players, updatedAt: new Date() } }
+            {
+              $set: {
+                players: room.players,
+                [`heartbeats.${player.id}`]: Date.now(),
+                updatedAt: new Date()
+              }
+            }
           );
         }
 
-        return res.status(200).json({ ok: true, room });
+        const latest = await roomsCol.findOne({ code });
+        return res.status(200).json({ ok: true, room: latest });
       }
 
+      // 3. PILIH KARAKTER HEWAN
       if (action === 'select_char') {
         const room = await roomsCol.findOne({ code });
         if (!room) return res.status(404).json({ ok: false, error: 'Room tidak ditemukan' });
@@ -99,28 +116,142 @@ export default async function handler(req, res) {
         return res.status(200).json({ ok: true, room });
       }
 
+      // 4. START GAME OLEH HOST
       if (action === 'start') {
         const room = await roomsCol.findOne({ code });
         if (!room) return res.status(404).json({ ok: false, error: 'Room tidak ditemukan' });
         if (room.hostId !== player.id) {
           return res.status(403).json({ ok: false, error: 'Hanya Host pembuat room yang bisa memulai!' });
         }
+        if (room.players.length < 2) {
+          return res.status(400).json({ ok: false, error: 'Tunggu 1 pemain lagi bergabung sebelum mulai!' });
+        }
+
+        const heartbeats = {};
+        room.players.forEach((p) => { heartbeats[p.id] = Date.now(); });
 
         await roomsCol.updateOne(
           { code },
-          { $set: { started: true, stage: stage || room.stage || 1, updatedAt: new Date() } }
+          {
+            $set: {
+              started: true,
+              abortedBy: null,
+              pausedBy: null,
+              retryReady: [],
+              gameOverReason: null,
+              stage: stage || room.stage || 1,
+              heartbeats,
+              updatedAt: new Date()
+            }
+          }
         );
 
         const updatedRoom = await roomsCol.findOne({ code });
         return res.status(200).json({ ok: true, room: updatedRoom });
       }
 
-      if (action === 'sync') {
+      // 5. PAUSE / RESUME BERSAMA
+      if (action === 'pause') {
+        await roomsCol.updateOne(
+          { code },
+          { $set: { pausedBy: pausedBy || null, updatedAt: new Date() } }
+        );
+        const latest = await roomsCol.findOne({ code });
+        return res.status(200).json({ ok: true, room: latest });
+      }
+
+      // 6. GAME OVER & VOTING MULAI ULANG (HARUS 2 PEMAIN SIAP)
+      if (action === 'gameover') {
+        await roomsCol.updateOne(
+          { code },
+          {
+            $set: {
+              gameOverReason: req.body.reason || 'Kalian jatuh bersama!',
+              pausedBy: null,
+              updatedAt: new Date()
+            }
+          }
+        );
+        const latest = await roomsCol.findOne({ code });
+        return res.status(200).json({ ok: true, room: latest });
+      }
+
+      if (action === 'retry_ready') {
         const room = await roomsCol.findOne({ code });
         if (!room) return res.status(404).json({ ok: false });
 
-        const updateFields = { updatedAt: new Date() };
-        if (stateSync) {
+        const currentReady = new Set(room.retryReady || []);
+        currentReady.add(player.id);
+        const readyArr = Array.from(currentReady);
+
+        if (readyArr.length >= room.players.length) {
+          await roomsCol.updateOne(
+            { code },
+            {
+              $set: {
+                retryReady: [],
+                gameOverReason: null,
+                pausedBy: null,
+                positions: {},
+                updatedAt: new Date()
+              }
+            }
+          );
+        } else {
+          await roomsCol.updateOne(
+            { code },
+            { $set: { retryReady: readyArr, updatedAt: new Date() } }
+          );
+        }
+
+        const latest = await roomsCol.findOne({ code });
+        return res.status(200).json({ ok: true, room: latest });
+      }
+
+      // 7. PEMAIN KELUAR GAME / LOBBY (AKHIRI GAME UNTUK SEMUA)
+      if (action === 'leave') {
+        const room = await roomsCol.findOne({ code });
+        if (room) {
+          const leaver = room.players.find((p) => p.id === player.id);
+          await roomsCol.updateOne(
+            { code },
+            {
+              $set: {
+                abortedBy: leaver ? leaver.name : 'Rekan tim',
+                started: false,
+                updatedAt: new Date()
+              }
+            }
+          );
+        }
+        return res.status(200).json({ ok: true });
+      }
+
+      // 8. SYNC POSISI, HEARTBEAT & CEK DISCONNECT
+      if (action === 'sync') {
+        const room = await roomsCol.findOne({ code });
+        if (!room) return res.status(404).json({ ok: false, abortedBy: 'Room telah ditutup' });
+
+        const now = Date.now();
+        const teammate = room.players.find((p) => p.id !== player.id);
+        if (teammate && room.started && !room.abortedBy) {
+          const mateLastSeen = room.heartbeats?.[teammate.id] || now;
+          if (now - mateLastSeen > 6000) {
+            await roomsCol.updateOne(
+              { code },
+              { $set: { abortedBy: `${teammate.name} (terputus)`, started: false } }
+            );
+            const abortedRoom = await roomsCol.findOne({ code });
+            return res.status(200).json({ ok: true, room: abortedRoom });
+          }
+        }
+
+        const updateFields = {
+          updatedAt: new Date(),
+          [`heartbeats.${player.id}`]: now
+        };
+
+        if (stateSync && !room.pausedBy && !room.gameOverReason) {
           updateFields[`positions.${player.id}`] = stateSync;
           if (stateSync.stage && stateSync.stage > (room.stage || 1)) {
             updateFields.stage = stateSync.stage;
